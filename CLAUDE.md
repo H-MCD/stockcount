@@ -71,7 +71,12 @@ re-asking. Keep it up to date whenever a decision or feature changes.
 - Storage: `sc.lg` (saved large counts: `{id,date,store,pages,items:[{no,name,loc,u:{c,s,n},v:{c,s,n}}]}`),
   `sc.lgdraft` (temp count: items + `v` keyed by item no), `sc.lgcat` (item catalogue by item no — remembers the
   owner's name/unit fixes so later scans use them).
-- Tested on the owner's photo of page 1 (written-on): ~30 of 33 items found; units/names sometimes need "Fix list".
+- Each page is read **twice** (page mode 4, then 11 "sparse") and rows are rebuilt from word positions
+  (`lgWords`: finds item numbers, also split ones like `5007 1/249`, then takes words on the same row, allowing for
+  a tilted photo). Results are merged per item number (`lgMerge`, best name by `lgNameScore`) and kept in page order.
+  Names scoring < 8 show as "? Unreadable – fix name".
+- Owner reported (30 Nov) the first 7 items missing and a few wrong names → fixed by the two passes + row rebuild.
+  On his written-on photo of page 1: all 33 items found in order; ~4 names under heavy pen marks still need "Fix list".
   Clean, unwritten pages read better.
 
 ## Decisions — rejected or undone (don't re-propose as-is)

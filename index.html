@@ -1393,7 +1393,7 @@ document.addEventListener("contextmenu",e=>{if(view==="enter"||view==="lenter")e
 const LGU={c:["CSE","SLV","BOX","BAG","TRAY"],s:["INR","SLV","BOX"],n:["IN"]};
 let LGCAT={};try{LGCAT=JSON.parse(localStorage.getItem("sc.lgcat")||"{}")||{}}catch(e){}
 let LGD=null;try{LGD=JSON.parse(localStorage.getItem("sc.lgdraft")||"null")}catch(e){}
-let lgFix=false,lgQ="",lgW=null,lgMsg="";
+let lgFix=false,lgQ="",lgW=null,lgMsg="",lgPass=0;
 function lgSaveAll(){try{localStorage.setItem("sc.lg",JSON.stringify(LGS));localStorage.setItem("sc.lgcat",JSON.stringify(LGCAT));if(LGD)localStorage.setItem("sc.lgdraft",JSON.stringify(LGD));else localStorage.removeItem("sc.lgdraft")}catch(e){}}
 const lgNew=()=>({date:today(),store:"",items:[],v:{},pages:0});
 const lgKeys=it=>["c","s","n"].filter(k=>it.u&&it.u[k]);
@@ -1408,26 +1408,42 @@ function lgUnit(w){const t=lgT(w);if(!t)return null;
   if(/^(BOX|B0X|8OX|BOK)$/.test(t))return"BOX";
   if(/^(INR|1NR|LNR|INK|IRR|IRE|INF)/.test(t)&&t.length<=6)return"INR";
   if(/^(IN|1N|LN)$/.test(t))return"IN";return null}
+function lgRow(rest){const am=rest.match(/\bA[a-z]{3,6}\b/);if(am&&am.index<8)rest=rest.slice(am.index+am[0].length);
+  const toks=rest.split(/\s+/).map(w=>w.replace(/^[|\[\]{}()_“”"'`~:;,]+|[|\[\]{}_“”"'`~:;,]+$/g,"")).filter(Boolean);
+  const desc=[];let i=0;
+  for(;i<toks.length;i++){const w=toks[i],u=lgUnit(w);if(desc.length&&(u==="CSE"||u==="SLV"||u==="BOX")&&!(u!=="CSE"&&lgUnit(toks[i+1]||"")==="CSE"))break;
+    if(!/^[A-Z0-9.][A-Z0-9.\-\/&+'%]*$/.test(w)){if(desc.length)break;continue}desc.push(w)}
+  for(let q=desc.length-1;q>=0;q--)if(/^[A-Z]{1,2}\.$/.test(desc[q]))desc.splice(q,1);
+  while(desc.length>1&&(lgUnit(desc[desc.length-1])==="IN"||/^[A-Z0-9]{1,2}$/.test(desc[desc.length-1])))desc.pop();
+  if(desc.every(w=>lgUnit(w)))desc.length=0;
+  let c=null,sub=null;
+  for(const w of toks.slice(i)){const u=lgUnit(w);if(!c&&(u==="CSE"||u==="SLV"||u==="BOX")){c=u;continue}if(!sub&&(u==="INR"||(c&&u==="SLV"&&c!=="SLV")||(c&&u==="BOX"&&c!=="BOX")))sub=u}
+  return{name:desc.join(" ").trim(),c:c||"CSE",s:sub}}
+const lgNameScore=n=>{if(!n||/^[\d\/ .,-]+$/.test(n)||/^(SRLW|ACTIVE)$/i.test(n))return 0;const t=n.split(' ');let sc=/[A-Z]{3}/.test(n)?20:0;for(const w of t)sc+=/[A-Z]{2}/.test(w)&&w.length>=3?w.length+2:-3;return Math.max(sc,1)};
+function lgMerge(list,it){const o=list.find(x=>x.no===it.no);if(!o){list.push(Object.assign({},it));return}if(o.cy==null&&it.cy!=null)o.cy=it.cy;
+  if(lgNameScore(it.name)>lgNameScore(o.name)+2)o.name=it.name;if(!o.s&&it.s)o.s=it.s;if(o.c==="CSE"&&it.c!=="CSE"&&it.name===o.name)o.c=it.c}
 function lgParse(text){const lines=text.split(/\n/).map(l=>l.trim()).filter(Boolean),out={items:[],date:null,store:null,loc:null};
   const dm=text.match(/(\d{2})\/(\d{2})\/(\d{2,4})\s*,?\s*(Mon|Tue|Wed|Thu|Fri|Sat|Sun)/i);if(dm){let y=dm[3];if(y.length===2)y="20"+y;out.date=y+"-"+dm[2]+"-"+dm[1]}
   const sm=text.match(/Store\s*:?\s*(\d{4})/i);if(sm)out.store=sm[1];
   const hi=lines.findIndex(l=>/Item\s*no|Descrip|Case\s*Unit/i.test(l));
   if(hi>0)for(let i=hi-1;i>=Math.max(0,hi-3);i--){const l=lines[i].replace(/[^A-Za-z &\-]/g," ").replace(/\s+/g," ").trim();
     if(l.length>=3&&l.length<=30&&!/\b(inventory|dynamic|location|list|mon|tue|wed|thu|fri|sat|sun|dublin|page|store|time)\b/i.test(l)){out.loc=l.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());break}}
-  const seen={};
-  for(const raw of lines){const L=raw.replace(/\$/g,"5");const m=L.match(/([0-9S]{5})\s*[\/,|\]]?\s*([0-9]{3})(?![0-9])/);if(!m)continue;
-    const no=m[1].replace(/S/g,"5")+"/"+m[2];let rest=L.slice(m.index+m[0].length);
-    const am=rest.match(/\bA[a-z]{3,6}\b/);if(am&&am.index<8)rest=rest.slice(am.index+am[0].length);
-    const toks=rest.split(/\s+/).map(w=>w.replace(/^[|\[\]{}()_“”"'`~:;,]+|[|\[\]{}_“”"'`~:;,]+$/g,"")).filter(Boolean);
-    const desc=[];let i=0;
-    for(;i<toks.length;i++){const w=toks[i],u=lgUnit(w);if(desc.length&&(u==="CSE"||u==="SLV"||u==="BOX")&&!(u!=="CSE"&&lgUnit(toks[i+1]||"")==="CSE"))break;
-      if(!/^[A-Z0-9.][A-Z0-9.\-\/&+'%]*$/.test(w)){if(desc.length)break;continue}desc.push(w)}
-    let c=null,sub=null;const tail=toks.slice(i);
-    for(const w of tail){const u=lgUnit(w);if(!c&&(u==="CSE"||u==="SLV"||u==="BOX")){c=u;continue}if(!sub&&(u==="INR"||(c&&u==="SLV"&&c!=="SLV")||(c&&u==="BOX"&&c!=="BOX")))sub=u}
-    const it={no,name:desc.join(" ").trim(),c:c||"CSE",s:sub};
-    if(seen[no]){if(it.name.length>seen[no].name.length)Object.assign(seen[no],it);continue}
-    seen[no]=it;out.items.push(it)}
+  for(const raw of lines){const L=raw.replace(/\$/g,"5");const m=L.match(/([0-9S](?: ?[0-9S]){4})\s*[\/,|\]]?\s*([0-9]{3})(?![0-9])/);if(!m)continue;
+    const r=lgRow(L.slice(m.index+m[0].length));lgMerge(out.items,Object.assign({no:m[1].replace(/ /g,"").replace(/S/g,"5")+"/"+m[2]},r))}
   return out}
+/* rebuild rows from word positions, so layout mistakes don't drop items */
+function lgWords(tsv){const W=[];for(const ln of tsv.split("\n")){const c=ln.split("\t");if(c.length<12||c[0]!=="5")continue;const t=c.slice(11).join(" ").trim();if(!t)continue;
+    const x=+c[6],y=+c[7],w=+c[8],h=+c[9];W.push({t,x,cy:y+h/2,r:x+w,h})}
+  const A=[],used=new Set();
+  W.forEach((w,i)=>{const t=w.t.replace(/\$/g,"5").replace(/^[^0-9S]+/,"");if(!/^[0-9S]/.test(t))return;let m=t.match(/^([0-9S]{5})[\/,|\]]?([0-9]{3})(?![0-9])/),r=w.r;
+    if(!m){const nx=W.filter(v=>v.x>w.x&&v.x-w.r<w.h*2&&Math.abs(v.cy-w.cy)<w.h*.6).sort((p,q)=>p.x-q.x)[0];
+      if(nx){const j=(t+" "+nx.t.replace(/\$/g,"5")).match(/^([0-9S](?: ?[0-9S]){4}) ?[\/,|\]]? ?([0-9]{3})(?![0-9])/);if(j&&j[0].length>t.length){m=[0,j[1].replace(/ /g,""),j[2]];r=nx.r;used.add(nx)}}}
+    if(m){const no=m[1].replace(/S/g,"5")+"/"+m[2];if(!A.some(a=>a.no===no))A.push({no,x:w.x,cy:w.cy,r,h:w.h,w})}});
+  if(!A.length)return[];
+  const hs=A.map(a=>a.h).sort((p,q)=>p-q),hm=hs[hs.length>>1];let k=0;
+  if(A.length>=3){const n=A.length,my=A.reduce((s,a)=>s+a.cy,0)/n,mx=A.reduce((s,a)=>s+a.x,0)/n;let num=0,den=0;for(const a of A){num+=(a.cy-my)*(a.x-mx);den+=(a.cy-my)**2}const sl=den?num/den:0;k=-sl}
+  return A.map(a=>{const row=W.filter(v=>v!==a.w&&!used.has(v)&&v.x>=a.r-2&&Math.abs(v.cy-(a.cy+k*(v.x-a.x)))<hm*.6).sort((p,q)=>p.x-q.x);
+    return Object.assign({no:a.no,cy:a.cy},lgRow(row.map(v=>v.t).join(" ")))})}
 function lgLib(){return new Promise((res,rej)=>{if(window.Tesseract)return res();const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";sc.onload=()=>res();sc.onerror=()=>{sc.remove();rej(new Error("lib"))};document.head.appendChild(sc)})}
 async function lgImg(f){let b;try{b=await createImageBitmap(f,{imageOrientation:"from-image"})}catch(e){b=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error("img"));im.src=URL.createObjectURL(f)})}
   const w=b.width,h=b.height,k=Math.min(1.5,2000/Math.min(w,h)),cv=document.createElement("canvas");cv.width=Math.round(w*k);cv.height=Math.round(h*k);
@@ -1438,11 +1454,11 @@ function lgOv(msg,p){let o=document.getElementById("lgov");if(!o){o=document.cre
 const lgOvOff=()=>{const o=document.getElementById("lgov");if(o)o.remove()};
 async function lgScan(files){files=[...files];if(!files.length)return;if(!LGD)LGD=lgNew();let added=0,found=0;
   try{lgOv("Getting the reader ready. The first time can take a minute.",0);await lgLib();
-    if(!lgW){lgW=await Tesseract.createWorker("eng",1,{logger:m=>{if(m.status==="recognizing text")lgOv(lgMsg,m.progress)}});await lgW.setParameters({tessedit_pageseg_mode:"4"})}
-    for(let i=0;i<files.length;i++){lgMsg="Page "+(i+1)+" of "+files.length;lgOv(lgMsg,0);const cv=await lgImg(files[i]);const r=await lgW.recognize(cv);const P=lgParse(r.data.text);found+=P.items.length;if(!P.items.length)continue;
+    if(!lgW)lgW=await Tesseract.createWorker("eng",1,{logger:m=>{if(m.status==="recognizing text")lgOv(lgMsg,(lgPass+m.progress)/2)}});
+    for(let i=0;i<files.length;i++){lgMsg="Page "+(i+1)+" of "+files.length;lgPass=0;lgOv(lgMsg,0);const cv=await lgImg(files[i]);await lgW.setParameters({tessedit_pageseg_mode:"4"});const r1=await lgW.recognize(cv,{},{text:true,tsv:true});lgPass=1;await lgW.setParameters({tessedit_pageseg_mode:"11"});const r2=await lgW.recognize(cv,{},{text:true,tsv:true});const P=lgParse(r1.data.text||"");const all=[];for(const x of lgWords(r1.data.tsv||""))lgMerge(all,x);for(const x of lgWords(r2.data.tsv||""))lgMerge(all,x);for(const x of P.items)lgMerge(all,x);P.items=all.filter(x=>/^\d{5}\/\d{3}$/.test(x.no)).sort((p,q)=>(p.cy??1e9)-(q.cy??1e9));found+=P.items.length;if(!P.items.length)continue;
       if(P.date&&!LGD.items.length&&!LGD.editId)LGD.date=P.date;if(P.store)LGD.store=P.store;LGD.pages++;
       for(const x of P.items){if(LGD.items.some(y=>y.no===x.no))continue;const c=LGCAT[x.no];
-        const it={no:x.no,name:c?c.name:(x.name||x.no),loc:P.loc||(c&&c.loc)||("Page "+LGD.pages),u:c?Object.assign({},c.u):{c:x.c,s:x.s,n:"IN"}};LGD.items.push(it);lgCat(it);added++}}
+        const it={no:x.no,name:c?c.name:(lgNameScore(x.name)>=8?x.name:"? Unreadable – fix name"),loc:P.loc||(c&&c.loc)||("Page "+LGD.pages),u:c?Object.assign({},c.u):{c:x.c,s:x.s,n:"IN"}};LGD.items.push(it);lgCat(it);added++}}
   }catch(err){lgOvOff();lgSaveAll();if(!LGD.items.length)LGD=null;lgSaveAll();
     await modal("Couldn’t read the sheet",{ok:"OK",no:"Close",msg:err&&err.message==="lib"?"The reader didn’t load. Check your internet connection and try again.":"Something went wrong reading that photo. Try again with a clearer photo."});render();return}
   lgOvOff();if(!LGD.items.length)LGD=null;lgSaveAll();
