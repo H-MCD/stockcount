@@ -1420,7 +1420,7 @@ function lgRow(rest){const am=rest.match(/\bA[a-z]{3,6}\b/);if(am&&am.index<8)re
   for(const w of toks.slice(i)){const u=lgUnit(w);if(!c&&(u==="CSE"||u==="SLV"||u==="BOX")){c=u;continue}if(!sub&&(u==="INR"||(c&&u==="SLV"&&c!=="SLV")||(c&&u==="BOX"&&c!=="BOX")))sub=u}
   return{name:desc.join(" ").trim(),c:c||"CSE",s:sub}}
 const lgNameScore=n=>{if(!n||/^[\d\/ .,-]+$/.test(n)||/^(SRLW|ACTIVE)$/i.test(n))return 0;const t=n.split(' ');let sc=/[A-Z]{3}/.test(n)?20:0;for(const w of t)sc+=/[A-Z]{2}/.test(w)&&w.length>=3?w.length+2:-3;return Math.max(sc,1)};
-function lgMerge(list,it){const o=list.find(x=>x.no===it.no);if(!o){list.push(Object.assign({},it));return}if(o.cy==null&&it.cy!=null)o.cy=it.cy;
+function lgMerge(list,it){const o=list.find(x=>x.no===it.no);if(!o){list.push(Object.assign({n:1},it));return}o.n++;if(o.cy==null&&it.cy!=null)o.cy=it.cy;o.dash=o.dash||it.dash;
   if(lgNameScore(it.name)>lgNameScore(o.name)+2)o.name=it.name;if(!o.s&&it.s)o.s=it.s;if(o.c==="CSE"&&it.c!=="CSE"&&it.name===o.name)o.c=it.c}
 function lgParse(text){const lines=text.split(/\n/).map(l=>l.trim()).filter(Boolean),out={items:[],date:null,store:null,loc:null};
   const dm=text.match(/(\d{2})\/(\d{2})\/(\d{2,4})\s*,?\s*(Mon|Tue|Wed|Thu|Fri|Sat|Sun)/i);if(dm){let y=dm[3];if(y.length===2)y="20"+y;out.date=y+"-"+dm[2]+"-"+dm[1]}
@@ -1433,17 +1433,41 @@ function lgParse(text){const lines=text.split(/\n/).map(l=>l.trim()).filter(Bool
   return out}
 /* rebuild rows from word positions, so layout mistakes don't drop items */
 function lgWords(tsv){const W=[];for(const ln of tsv.split("\n")){const c=ln.split("\t");if(c.length<12||c[0]!=="5")continue;const t=c.slice(11).join(" ").trim();if(!t)continue;
-    const x=+c[6],y=+c[7],w=+c[8],h=+c[9];W.push({t,x,cy:y+h/2,r:x+w,h})}
-  const A=[],used=new Set();
-  W.forEach((w,i)=>{const t=w.t.replace(/\$/g,"5").replace(/^[^0-9S]+/,"");if(!/^[0-9S]/.test(t))return;let m=t.match(/^([0-9S]{5})[\/,|\]]?([0-9]{3})(?![0-9])/),r=w.r;
-    if(!m){const nx=W.filter(v=>v.x>w.x&&v.x-w.r<w.h*2&&Math.abs(v.cy-w.cy)<w.h*.6).sort((p,q)=>p.x-q.x)[0];
-      if(nx){const j=(t+" "+nx.t.replace(/\$/g,"5")).match(/^([0-9S](?: ?[0-9S]){4}) ?[\/,|\]]? ?([0-9]{3})(?![0-9])/);if(j&&j[0].length>t.length){m=[0,j[1].replace(/ /g,""),j[2]];r=nx.r;used.add(nx)}}}
-    if(m){const no=m[1].replace(/S/g,"5")+"/"+m[2];if(!A.some(a=>a.no===no))A.push({no,x:w.x,cy:w.cy,r,h:w.h,w})}});
-  if(!A.length)return[];
-  const hs=A.map(a=>a.h).sort((p,q)=>p-q),hm=hs[hs.length>>1];let k=0;
-  if(A.length>=3){const n=A.length,my=A.reduce((s,a)=>s+a.cy,0)/n,mx=A.reduce((s,a)=>s+a.x,0)/n;let num=0,den=0;for(const a of A){num+=(a.cy-my)*(a.x-mx);den+=(a.cy-my)**2}const sl=den?num/den:0;k=-sl}
-  return A.map(a=>{const row=W.filter(v=>v!==a.w&&!used.has(v)&&v.x>=a.r-2&&Math.abs(v.cy-(a.cy+k*(v.x-a.x)))<hm*.6).sort((p,q)=>p.x-q.x);
-    return Object.assign({no:a.no,cy:a.cy},lgRow(row.map(v=>v.t).join(" ")))})}
+    const x=+c[6],y=+c[7],w=+c[8],h=+c[9];W.push({t,x,cy:y+h/2,r:x+w,h,cf:+c[10]})}
+  const A=[],used=new Set(),near=w=>W.filter(v=>v!==w&&v.x>w.x&&v.x-w.r<w.h*2&&Math.abs(v.cy-w.cy)<w.h*.6).sort((p,q)=>p.x-q.x)[0];
+  for(const w of W){const t=w.t.replace(/\$/g,"5").replace(/^[^0-9S]+/,"");if(!/^[0-9S]/.test(t))continue;let m=t.match(/^([0-9S]{5})[\/,|\]]?([0-9]{3})(?![0-9])/),r=w.r,part=false;
+    if(!m){const nx=near(w);if(nx){const j=(t+" "+nx.t.replace(/\$/g,"5")).match(/^([0-9S](?: ?[0-9S]){4}) ?[\/,|\]]? ?([0-9]{3})(?![0-9])/);if(j&&j[0].length>t.length){m=[0,j[1].replace(/ /g,""),j[2]];r=nx.r;used.add(nx)}}}
+    if(!m){const q=t.match(/^([0-9]{3,4})[\/,|\]]([0-9]{3})(?![0-9])/);if(q){m=[0,(q[1].length===3?"50":"5")+q[1],q[2]];part=true}}
+    if(!m){const q=t.match(/^([0-9]{5})[\/,|\]]?$/);if(q){m=[0,q[1],"???"];part=true}}
+    if(m)A.push({no:m[1].replace(/S/g,"5")+"/"+m[2],x:w.x,cy:w.cy,r:part&&m[2]==="???"?w.r+w.h*2.2:r,h:w.h,w,part})}
+  const full=A.filter(a=>!a.part);if(!full.length)return[];
+  const hs=full.map(a=>a.h).sort((p,q)=>p-q),hm=hs[hs.length>>1];
+  const fit=(P,key)=>{const n=P.length,my=P.reduce((s,a)=>s+a.cy,0)/n,mv=P.reduce((s,a)=>s+a[key],0)/n;let num=0,den=0;for(const a of P){num+=(a.cy-my)*(a[key]-mv);den+=(a.cy-my)**2}const sl=den?num/den:0;return[sl,mv-sl*my]};
+  const [ar,br]=full.length>=3?fit(full,"r"):[0,full[0].r];
+  let rows=A.filter(a=>!a.part||Math.abs(a.r-(ar*a.cy+br))<hm*2).sort((p,q)=>p.cy-q.cy);
+  rows=rows.filter((a,i)=>{const b=rows.find((o,j)=>j!==i&&Math.abs(o.cy-a.cy)<hm*.5);return!b||(a.part!==b.part?!a.part:rows.indexOf(b)>i)});
+  const k=full.length>=3?-fit(full,"x")[0]:0;
+  // trace each row left to right, word by word, so the line can bend with a tilted or curved photo
+  const anc=new Set(rows.map(a=>a.w)),free=W.filter(v=>!anc.has(v)&&!used.has(v)),claimed=new Set();let sl=k;
+  for(const a of rows){a.ws=[];let cx=a.r,s0=sl,ls=null;
+    for(;;){let best=null,bd=1e9;
+      for(const v of free){if(claimed.has(v)||v.x<cx-hm*.5||v.x>cx+hm*14)continue;const d=Math.abs(v.cy-(a.cy+s0*(v.x-a.x)));if(d<Math.max(hm*.55,v.h*.38)&&(v.x<(best?best.x:1e9)-hm*.3||(best&&Math.abs(v.x-best.x)<=hm*.3&&d<bd))){best=v;bd=d}}
+      if(!best)break;claimed.add(best);a.ws.push(best);cx=Math.max(cx,best.r);
+      if(best.cf>60&&best.x-a.x>hm*3&&best.t.length>=2){const ns=(best.cy-a.cy)/(best.x-a.x);s0=ls==null?ns:(s0+ns)/2;ls=ns}}
+    if(ls!=null)sl=s0}
+  return rows.map(a=>{const ws=a.ws.sort((p,q)=>p.x-q.x),txt=ws.map(v=>v.t).join(" ");const dash=ws.filter(v=>/^[-–—_~.=]+$/.test(v.t)).reduce((s,v)=>s+v.t.length,0)>=3;
+    const R=lgRow(txt),inEnd=ws.length&&lgUnit(ws[ws.length-1].t)==="IN";return Object.assign({no:a.no,cy:a.cy,dash:dash||(inEnd&&!R.s&&ws.some(v=>lgUnit(v.t)===R.c))},R)})}
+function lgCombine(text,tsvs){const P=lgParse(text||""),all=[];for(const t of tsvs)for(const x of lgWords(t||""))lgMerge(all,x);for(const x of P.items)lgMerge(all,x);
+  for(const x of all.filter(q=>/\?\?\?$/.test(q.no))){const pre=x.no.slice(0,6),c=all.filter(q=>q!==x&&q.no.startsWith(pre)&&!/\?/.test(q.no));
+    if(c.length===1){const o=c[0];if(o.cy==null)o.cy=x.cy;o.dash=o.dash||x.dash;if(lgNameScore(x.name)>lgNameScore(o.name)+2)o.name=x.name;if(!o.s&&x.s)o.s=x.s}}
+  let L=all.filter(x=>/^\d{5}\/\d{3}$/.test(x.no)).sort((p,q)=>(p.cy??1e9)-(q.cy??1e9));
+  // misread numbers: two numbers on the same row, or a number 1-2 digits off another one -> keep the better-supported one
+  const ys=L.filter(x=>x.cy!=null).map(x=>x.cy),gaps=ys.slice(1).map((y,i)=>y-ys[i]).filter(g=>g>2).sort((p,q)=>p-q),gap=gaps.length?gaps[gaps.length>>1]:40;
+  const diff=(a,b)=>{let d=0;for(let i=0;i<a.length;i++)if(a[i]!==b[i])d++;return d};
+  const drop=new Set();for(const x of L)for(const y of L){if(x===y||drop.has(x)||drop.has(y))continue;
+    const same=x.cy!=null&&y.cy!=null?Math.abs(x.cy-y.cy)<gap*.45:diff(x.no,y.no)<=2;
+    if(same){const lose=(x.n||1)!==(y.n||1)?((x.n||1)<(y.n||1)?x:y):(x.cy==null?x:(y.cy==null?y:(lgNameScore(x.name)<lgNameScore(y.name)?x:y)));drop.add(lose)}}
+  P.items=L.filter(x=>!drop.has(x));return P}
 function lgLib(){return new Promise((res,rej)=>{if(window.Tesseract)return res();const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";sc.onload=()=>res();sc.onerror=()=>{sc.remove();rej(new Error("lib"))};document.head.appendChild(sc)})}
 async function lgImg(f){let b;try{b=await createImageBitmap(f,{imageOrientation:"from-image"})}catch(e){b=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error("img"));im.src=URL.createObjectURL(f)})}
   const w=b.width,h=b.height,k=Math.min(1.5,2000/Math.min(w,h)),cv=document.createElement("canvas");cv.width=Math.round(w*k);cv.height=Math.round(h*k);
@@ -1455,10 +1479,10 @@ const lgOvOff=()=>{const o=document.getElementById("lgov");if(o)o.remove()};
 async function lgScan(files){files=[...files];if(!files.length)return;if(!LGD)LGD=lgNew();let added=0,found=0;
   try{lgOv("Getting the reader ready. The first time can take a minute.",0);await lgLib();
     if(!lgW)lgW=await Tesseract.createWorker("eng",1,{logger:m=>{if(m.status==="recognizing text")lgOv(lgMsg,(lgPass+m.progress)/2)}});
-    for(let i=0;i<files.length;i++){lgMsg="Page "+(i+1)+" of "+files.length;lgPass=0;lgOv(lgMsg,0);const cv=await lgImg(files[i]);await lgW.setParameters({tessedit_pageseg_mode:"4"});const r1=await lgW.recognize(cv,{},{text:true,tsv:true});lgPass=1;await lgW.setParameters({tessedit_pageseg_mode:"11"});const r2=await lgW.recognize(cv,{},{text:true,tsv:true});const P=lgParse(r1.data.text||"");const all=[];for(const x of lgWords(r1.data.tsv||""))lgMerge(all,x);for(const x of lgWords(r2.data.tsv||""))lgMerge(all,x);for(const x of P.items)lgMerge(all,x);P.items=all.filter(x=>/^\d{5}\/\d{3}$/.test(x.no)).sort((p,q)=>(p.cy??1e9)-(q.cy??1e9));found+=P.items.length;if(!P.items.length)continue;
+    for(let i=0;i<files.length;i++){lgMsg="Page "+(i+1)+" of "+files.length;lgPass=0;lgOv(lgMsg,0);const cv=await lgImg(files[i]);await lgW.setParameters({tessedit_pageseg_mode:"4"});const r1=await lgW.recognize(cv,{},{text:true,tsv:true});lgPass=1;await lgW.setParameters({tessedit_pageseg_mode:"11"});const r2=await lgW.recognize(cv,{},{text:true,tsv:true});const P=lgCombine(r1.data.text,[r1.data.tsv,r2.data.tsv]);found+=P.items.length;if(!P.items.length)continue;
       if(P.date&&!LGD.items.length&&!LGD.editId)LGD.date=P.date;if(P.store)LGD.store=P.store;LGD.pages++;
       for(const x of P.items){if(LGD.items.some(y=>y.no===x.no))continue;const c=LGCAT[x.no]&&LGCAT[x.no].f?LGCAT[x.no]:null;
-        const it={no:x.no,name:c?c.name:(lgNameScore(x.name)>=8?x.name:"? Unreadable – fix name"),loc:P.loc||(c&&c.loc)||("Page "+LGD.pages),u:c?Object.assign({},c.u):{c:x.c,s:x.s,n:"IN"}};LGD.items.push(it);added++}}
+        const it={no:x.no,name:c?c.name:(lgNameScore(x.name)>=8?x.name:"? Unreadable – fix name"),loc:P.loc||(c&&c.loc)||("Page "+LGD.pages),u:c?Object.assign({},c.u):{c:x.c,s:x.s||(x.dash?null:"INR"),n:"IN"}};LGD.items.push(it);added++}}
   }catch(err){lgOvOff();lgSaveAll();if(!LGD.items.length)LGD=null;lgSaveAll();
     await modal("Couldn’t read the sheet",{ok:"OK",no:"Close",msg:err&&err.message==="lib"?"The reader didn’t load. Check your internet connection and try again.":"Something went wrong reading that photo. Try again with a clearer photo."});render();return}
   lgOvOff();if(!LGD.items.length)LGD=null;lgSaveAll();

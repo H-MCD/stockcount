@@ -75,6 +75,13 @@ re-asking. Keep it up to date whenever a decision or feature changes.
   (`lgWords`: finds item numbers, also split ones like `5007 1/249`, then takes words on the same row, allowing for
   a tilted photo). Results are merged per item number (`lgMerge`, best name by `lgNameScore`) and kept in page order.
   Names scoring < 8 show as "? Unreadable – fix name".
+- Rows are **traced word by word** from the item number to the right (`lgWords`), so each row can follow a tilted /
+  curved photo (perspective makes bottom rows slope much more than top rows). Half-read numbers are recovered
+  (`647/176` → `50647/176`, `50456/` + the full number from the other reading). `lgCombine` merges the two readings +
+  the plain text, drops misread duplicate numbers (same row, or 1–2 digits off), sorts by page position.
+- Sub unit: if a row reaches "IN" with no INR/SLV seen → none; if unknown → INR (most rows have INR).
+- Test harness idea: score against the true contents of page 1 (33 items) — see the conversation of 30 Nov.
+  On the owner's clean photo (sent compressed, 1512 px wide): 29–33/33 items, ~26–31 names, ~2/3 units right.
 - Owner reported (30 Nov) the first 7 items missing and a few wrong names → fixed by the two passes + row rebuild.
   On his written-on photo of page 1: all 33 items found in order; ~4 names under heavy pen marks still need "Fix list".
   Clean, unwritten pages read better.
