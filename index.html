@@ -1400,7 +1400,7 @@ const lgKeys=it=>["c","s","n"].filter(k=>it.u&&it.u[k]);
 const lgVals=(d,it)=>(d.v?d.v[it.no]:it.v)||{};
 const lgCounted=d=>d.items.filter(it=>lgKeys(it).some(k=>lgVals(d,it)[k])).length;
 const lgHasVals=d=>!!d&&lgCounted(d)>0;
-const lgCat=it=>{if(!/^ADD-/.test(it.no))LGCAT[it.no]={name:it.name,loc:it.loc,u:Object.assign({},it.u)}};
+const lgCat=it=>{if(!/^ADD-/.test(it.no))LGCAT[it.no]={name:it.name,loc:it.loc,u:Object.assign({},it.u),f:1}};
 const lgT=w=>w.replace(/[^A-Za-z0-9]/g,"").toUpperCase();
 function lgUnit(w){const t=lgT(w);if(!t)return null;
   if((/^(CSE|ESE|GSE|OSE|CASE)/.test(t)&&t.length<=5)||t==="CE"||t==="CS")return"CSE";
@@ -1457,8 +1457,8 @@ async function lgScan(files){files=[...files];if(!files.length)return;if(!LGD)LG
     if(!lgW)lgW=await Tesseract.createWorker("eng",1,{logger:m=>{if(m.status==="recognizing text")lgOv(lgMsg,(lgPass+m.progress)/2)}});
     for(let i=0;i<files.length;i++){lgMsg="Page "+(i+1)+" of "+files.length;lgPass=0;lgOv(lgMsg,0);const cv=await lgImg(files[i]);await lgW.setParameters({tessedit_pageseg_mode:"4"});const r1=await lgW.recognize(cv,{},{text:true,tsv:true});lgPass=1;await lgW.setParameters({tessedit_pageseg_mode:"11"});const r2=await lgW.recognize(cv,{},{text:true,tsv:true});const P=lgParse(r1.data.text||"");const all=[];for(const x of lgWords(r1.data.tsv||""))lgMerge(all,x);for(const x of lgWords(r2.data.tsv||""))lgMerge(all,x);for(const x of P.items)lgMerge(all,x);P.items=all.filter(x=>/^\d{5}\/\d{3}$/.test(x.no)).sort((p,q)=>(p.cy??1e9)-(q.cy??1e9));found+=P.items.length;if(!P.items.length)continue;
       if(P.date&&!LGD.items.length&&!LGD.editId)LGD.date=P.date;if(P.store)LGD.store=P.store;LGD.pages++;
-      for(const x of P.items){if(LGD.items.some(y=>y.no===x.no))continue;const c=LGCAT[x.no];
-        const it={no:x.no,name:c?c.name:(lgNameScore(x.name)>=8?x.name:"? Unreadable – fix name"),loc:P.loc||(c&&c.loc)||("Page "+LGD.pages),u:c?Object.assign({},c.u):{c:x.c,s:x.s,n:"IN"}};LGD.items.push(it);lgCat(it);added++}}
+      for(const x of P.items){if(LGD.items.some(y=>y.no===x.no))continue;const c=LGCAT[x.no]&&LGCAT[x.no].f?LGCAT[x.no]:null;
+        const it={no:x.no,name:c?c.name:(lgNameScore(x.name)>=8?x.name:"? Unreadable – fix name"),loc:P.loc||(c&&c.loc)||("Page "+LGD.pages),u:c?Object.assign({},c.u):{c:x.c,s:x.s,n:"IN"}};LGD.items.push(it);added++}}
   }catch(err){lgOvOff();lgSaveAll();if(!LGD.items.length)LGD=null;lgSaveAll();
     await modal("Couldn’t read the sheet",{ok:"OK",no:"Close",msg:err&&err.message==="lib"?"The reader didn’t load. Check your internet connection and try again.":"Something went wrong reading that photo. Try again with a clearer photo."});render();return}
   lgOvOff();if(!LGD.items.length)LGD=null;lgSaveAll();

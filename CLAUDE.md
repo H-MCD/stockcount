@@ -69,7 +69,7 @@ re-asking. Keep it up to date whenever a decision or feature changes.
   Save / Cancel = the same long-press ring (capture listener routes it to `lgSave` / `lgCancel`; ring is off while
   fixing the list). `<html>` gets `v-len` while on `lenter` (blocks text selection like `v-enter`).
 - Storage: `sc.lg` (saved large counts: `{id,date,store,pages,items:[{no,name,loc,u:{c,s,n},v:{c,s,n}}]}`),
-  `sc.lgdraft` (temp count: items + `v` keyed by item no), `sc.lgcat` (item catalogue by item no — remembers the
+  `sc.lgdraft` (temp count: items + `v` keyed by item no), `sc.lgcat` (item catalogue by item no; only entries with `f:1` = fixed by the owner are used — remembers the
   owner's name/unit fixes so later scans use them).
 - Each page is read **twice** (page mode 4, then 11 "sparse") and rows are rebuilt from word positions
   (`lgWords`: finds item numbers, also split ones like `5007 1/249`, then takes words on the same row, allowing for
