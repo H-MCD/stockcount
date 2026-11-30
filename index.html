@@ -1414,7 +1414,7 @@ function lgRow(rest){const am=rest.match(/\bA[a-z]{3,6}\b/);if(am&&am.index<8)re
   for(;i<toks.length;i++){const w=toks[i],u=lgUnit(w);if(desc.length&&(u==="CSE"||u==="SLV"||u==="BOX")&&!(u!=="CSE"&&lgUnit(toks[i+1]||"")==="CSE"))break;
     if(!/^[A-Z0-9.][A-Z0-9.\-\/&+'%]*$/.test(w)){if(desc.length)break;continue}desc.push(w)}
   for(let q=desc.length-1;q>=0;q--)if(/^[A-Z]{1,2}\.$/.test(desc[q]))desc.splice(q,1);
-  while(desc.length>1&&(lgUnit(desc[desc.length-1])==="IN"||/^[A-Z0-9]{1,2}$/.test(desc[desc.length-1])))desc.pop();
+  while(desc.length>1&&lgUnit(desc[desc.length-1])==="IN")desc.pop();
   if(desc.every(w=>lgUnit(w)))desc.length=0;
   let c=null,sub=null;
   for(const w of toks.slice(i)){const u=lgUnit(w);if(!c&&(u==="CSE"||u==="SLV"||u==="BOX")){c=u;continue}if(!sub&&(u==="INR"||(c&&u==="SLV"&&c!=="SLV")||(c&&u==="BOX"&&c!=="BOX")))sub=u}
