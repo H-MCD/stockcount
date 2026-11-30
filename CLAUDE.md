@@ -56,6 +56,24 @@ re-asking. Keep it up to date whenever a decision or feature changes.
 - The old "hold an empty box to add ~ (approximate)" gesture was **removed** (it clashed). Old saved counts still
   show "~".
 
+## Large counts (Nov 2026, branch `large-counts`)
+- Separate section from the normal count: Home → **Large Counts**. Owner scans the store's printed
+  "Inventory Count List" sheets (8 pages, ~33 items each: IL, Item no., Status, Description, Case Unit / Sub Unit /
+  Unit columns like CSE / INR / SLV / BOX / IN). **Only the printed text is read** — he writes/enters the numbers in
+  the app, not on paper. No handwriting OCR, no AI/API.
+- OCR: tesseract.js 5.1.1 loaded on first scan from jsdelivr (`lgLib`), English, page mode 4. Photo is scaled
+  (short side ~2000 px) and greyed (`lgImg`). `lgParse` finds rows by item number (`50463/935`), the description,
+  the units (fuzzy: `lgUnit`), the page's location title (e.g. "Stock Room"), date and store.
+- Views: `large` (scan button, continue draft, saved list), `lenter` (the "temp count" page: date, Add page,
+  Fix list, search, one card per item with a box per unit + "+" add), `ldetail` (saved count, Edit / Delete).
+  Save / Cancel = the same long-press ring (capture listener routes it to `lgSave` / `lgCancel`; ring is off while
+  fixing the list). `<html>` gets `v-len` while on `lenter` (blocks text selection like `v-enter`).
+- Storage: `sc.lg` (saved large counts: `{id,date,store,pages,items:[{no,name,loc,u:{c,s,n},v:{c,s,n}}]}`),
+  `sc.lgdraft` (temp count: items + `v` keyed by item no), `sc.lgcat` (item catalogue by item no — remembers the
+  owner's name/unit fixes so later scans use them).
+- Tested on the owner's photo of page 1 (written-on): ~30 of 33 items found; units/names sometimes need "Fix list".
+  Clean, unwritten pages read better.
+
 ## Decisions — rejected or undone (don't re-propose as-is)
 - Save/Cancel tried and dropped: plain bottom bar, swipe-up sheet (branch `swipe-save`), top "island" pill
   (`island`), drag-to-drop orb (`orb`), draw ✓ to save / ✕ to cancel (`draw` — was live, but swipes drew lines).

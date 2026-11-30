@@ -561,6 +561,22 @@ input::placeholder{color:var(--mute);opacity:.8}
 :root:not(.stk) #roS{background:var(--brand);color:#fff;border-color:transparent;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 :root:not(.stk) #roC{background:var(--card);color:var(--ink);border-color:var(--line);box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .rrip{position:fixed;z-index:48;border-radius:50%;pointer-events:none}
+/* ===== Large counts ===== */
+.v-len,.v-len *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
+.v-len input:focus{-webkit-user-select:text!important;user-select:text!important}
+.lgi{padding:14px 16px!important;margin-bottom:12px}
+.lgi .rh{font-size:16px;margin-bottom:10px;gap:10px}
+.lgi .lgno{margin-left:auto;font-size:11.5px;white-space:nowrap}
+.lgi.got .num{background:var(--brand);color:#fff;border-color:var(--brand)}
+.stk .lgi.got .num{background:#1f1d1a;color:#f6f0e4}
+.lgbar{display:flex;gap:10px;margin:10px 0 2px}.lgbar button{flex:1;height:46px;padding:0 10px}
+.lgfx{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px;align-items:center}
+.lgfx input[type=text]{grid-column:1/-1;margin:0}
+.lgfx .mono{grid-column:1/-1;margin-top:-2px}
+.lgfx select{margin:0;padding:10px 6px;font-size:15px}
+.lgdel{font-size:18px;padding:6px 8px}
+.lgpb{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:14px}.lgpb i{display:block;height:100%;width:0;background:var(--brand);transition:width .2s}
+.lgscan{margin:8px 0 4px}
 </style>
 </head>
 <body>
@@ -592,7 +608,7 @@ function defaults(){
 }
 function load(k,fb){try{const v=JSON.parse(localStorage.getItem(k));if(Array.isArray(v))return v}catch(e){}return fb}
 function save(){try{if(typeof syTouch==="function")syTouch()}catch(e){}try{localStorage.setItem("sc.rows",JSON.stringify(rows));localStorage.setItem("sc.sessions",JSON.stringify(sessions))}catch(e){}}
-let rows=load("sc.rows",null)||defaults(), sessions=load("sc.sessions",[]);
+let rows=load("sc.rows",null)||defaults(), sessions=load("sc.sessions",[]), LGS=load("sc.lg",[]);
 rows.forEach(r=>{if(r.name==="HM - Book"&&r.mult===1)r.mult=150;if(!r.off){r.off=(r.noInner||r.name==="HM - Toys"||r.name==="HM - Book"||r.name==="BUNS-BIG MAC BB")?["i"]:[]}});
 rows.forEach(r=>{if(/^buns\b/i.test(r.name)){r.lbl=r.lbl||{};const d={b:"Trays",i:"Sleeves",n:"Individual"};for(const k in d)if(!r.lbl[k])r.lbl[k]=d[k]}});
 save();
@@ -629,11 +645,12 @@ function modal(title,{input=false,ok="OK",msg="",no="Cancel"}={}){return new Pro
 function go(v,a){const prev=view;if(v==="home"&&editId)clearDraft();view=v;arg=a||null;qry="";mq="";render();window.scrollTo(0,0);if(v==="home"&&MORPH_VIEWS.includes(prev)&&motionOn())morphClose(prev)}
 
 function render(){
-  let h="";document.documentElement.classList.toggle("v-enter",view==="enter");if(view==="enter"){fitVV();requestAnimationFrame(()=>fitRows());setTimeout(fitRows,120);setTimeout(fitRows,450);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(view==="enter")fitRows()});watchFit()}
+  let h="";document.documentElement.classList.toggle("v-enter",view==="enter");document.documentElement.classList.toggle("v-len",view==="lenter");if(view==="enter"){fitVV();requestAnimationFrame(()=>fitRows());setTimeout(fitRows,120);setTimeout(fitRows,450);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(view==="enter")fitRows()});watchFit()}
   if(view==="home"){
     h=`${homeHero()}<div style="display:grid;gap:14px">
     
     <button class="card home holo" data-go="history"><span class="b">${svg("check",24)}</span><span>Previous Counts<small>${sessions.length} saved</small></span><span class="arr">→</span></button>
+    <button class="card home holo" data-go="large"><span class="b">${svg("box",24)}</span><span>Large Counts<small>Scan a count sheet · ${LGS.length} saved</small></span><span class="arr">→</span></button>
     <button class="card home holo" data-go="manage"><span class="b">${svg("list",24)}</span><span>Manage Rows<small>${rows.filter(r=>r.active).length} of ${rows.length} rows active</small></span><span class="arr">→</span></button>
     <button class="card home holo" data-go="settings"><span class="b">${svg("sliders",24)}</span><span>Settings<small>Face ID lock, colour &amp; font</small></span><span class="arr">→</span></button></div>`;
   }else if(view==="enter"){
@@ -676,12 +693,14 @@ function render(){
       h+=rs.length?`<div class="list" data-sec="${s}">${rs.map((r,i)=>`<div class="it mr" data-toggle="${r.id}" style="cursor:pointer"><div class="line"><span class="grip" data-grip="${r.id}" aria-label="Drag to reorder">⠿</span><span class="mono">${String(i+1).padStart(2,"0")}</span><span class="${r.active?"":"off"}">${esc(r.name)}</span><span class="chk" style="${r.active?"":"visibility:hidden"}">✓</span><button data-cfg="${r.id}" aria-label="Fields" style="font-size:18px">⚙</button><button data-del="${r.id}" aria-label="Delete" style="font-size:18px">🗑</button></div>${openRow===r.id?`<div class="flds">${[["b","Boxes"],["i","Inners"],["n","Individuals"]].map(([k,l])=>`<div class="fe"><button class="chip ${has(r,k)?"on":""}" data-fld="${r.id}|${k}">${has(r,k)?"✓ On":"Off"}</button><input type="text" class="fl" data-lbl="${r.id}|${k}" value="${esc(L(r,k))}" placeholder="${l}" maxlength="24"></div>`).join("")}<div class="fe"><span class="mute" style="flex:none;min-width:64px;font-size:14px">Units per box</span><input type="text" inputmode="decimal" class="fl" data-mult="${r.id}" value="${r.mult||1}" placeholder="1"></div><div class="mute" style="font-size:12px">Boxes are multiplied by this. Use 1 to turn multiplying off.</div></div>`:""}</div>`).join("")}</div>`:`<p class="mute">No rows yet.</p>`;
     }
   }
+  if(view==="large"||view==="lenter"||view==="ldetail")h=lgRender();
   app.innerHTML=h;
   parallax();
   if(view!==lastView){lastView=view;app.classList.remove("anim");void app.offsetWidth;app.classList.add("anim");clearTimeout(window._animT);window._animT=setTimeout(()=>app.classList.remove("anim"),1100)}
   holoInit();
   if(view==="enter"){updTabs();applyFilter();saveDraft();moveInd()}
   if(view==="manage"&&mq)applyMq();
+  if(view==="lenter")lgFilter();
   radHide();if(view==="enter"){requestAnimationFrame(radTA);setTimeout(radTA,500)}else app.classList.remove("nosc");
 }
 
@@ -1355,7 +1374,7 @@ function radPick(el){const p=radPos(el),col=getComputedStyle(el).backgroundColor
     d.animate([{transform:"translate(-50%,-50%) scale(0)",opacity:.5},{transform:"translate(-50%,-50%) scale(1)",opacity:0}],{duration:600,easing:"cubic-bezier(.2,.7,.3,1)"}).onfinish=()=>d.remove()}
   if(navigator.vibrate)navigator.vibrate(el===roS?[10,40,18]:20);setTimeout(()=>el.click(),motionOn()?220:0)}
 document.addEventListener("pointerdown",e=>{
-  if(radOpen||view!=="enter"||document.getElementById("lockscr")||document.querySelector(".ov,.crw")||(e.pointerType==="mouse"&&e.button!==0))return;
+  if(radOpen||(view!=="enter"&&!(view==="lenter"&&!lgFix))||document.getElementById("lockscr")||document.querySelector(".ov,.crw")||(e.pointerType==="mouse"&&e.button!==0))return;
   if(e.target.closest&&e.target.closest("button,select,textarea,a,input[type=date],#q"))return;
   if(lp)clearTimeout(lp.t);const x=e.clientX,y=e.clientY;lp={x,y,t:setTimeout(()=>{if(!lp)return;lpTime=Date.now();radShow(lp.x,lp.y,true);lp=null},450)}});
 document.addEventListener("pointermove",e=>{
@@ -1368,8 +1387,128 @@ rad.addEventListener("click",e=>{if(e.target.closest(".ro")){radHide();return}if
 document.addEventListener("click",e=>{const h=e.target.closest&&e.target.closest(".lh2");if(h){const r=h.getBoundingClientRect();lpTime=Date.now();radShow(r.left+r.width/2,r.top,false)}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&radOpen)radHide()});
 const selOk=t=>t&&t.tagName==="INPUT"&&t===document.activeElement;
-document.addEventListener("selectstart",e=>{if(view==="enter"&&!selOk(e.target))e.preventDefault()});
-document.addEventListener("contextmenu",e=>{if(view==="enter")e.preventDefault()});
+document.addEventListener("selectstart",e=>{if((view==="enter"||view==="lenter")&&!selOk(e.target))e.preventDefault()});
+document.addEventListener("contextmenu",e=>{if(view==="enter"||view==="lenter")e.preventDefault()});
+/* ===== Large counts: scan a printed count sheet (printed text only) ===== */
+const LGU={c:["CSE","SLV","BOX","BAG","TRAY"],s:["INR","SLV","BOX"],n:["IN"]};
+let LGCAT={};try{LGCAT=JSON.parse(localStorage.getItem("sc.lgcat")||"{}")||{}}catch(e){}
+let LGD=null;try{LGD=JSON.parse(localStorage.getItem("sc.lgdraft")||"null")}catch(e){}
+let lgFix=false,lgQ="",lgW=null,lgMsg="";
+function lgSaveAll(){try{localStorage.setItem("sc.lg",JSON.stringify(LGS));localStorage.setItem("sc.lgcat",JSON.stringify(LGCAT));if(LGD)localStorage.setItem("sc.lgdraft",JSON.stringify(LGD));else localStorage.removeItem("sc.lgdraft")}catch(e){}}
+const lgNew=()=>({date:today(),store:"",items:[],v:{},pages:0});
+const lgKeys=it=>["c","s","n"].filter(k=>it.u&&it.u[k]);
+const lgVals=(d,it)=>(d.v?d.v[it.no]:it.v)||{};
+const lgCounted=d=>d.items.filter(it=>lgKeys(it).some(k=>lgVals(d,it)[k])).length;
+const lgHasVals=d=>!!d&&lgCounted(d)>0;
+const lgCat=it=>{if(!/^ADD-/.test(it.no))LGCAT[it.no]={name:it.name,loc:it.loc,u:Object.assign({},it.u)}};
+const lgT=w=>w.replace(/[^A-Za-z0-9]/g,"").toUpperCase();
+function lgUnit(w){const t=lgT(w);if(!t)return null;
+  if((/^(CSE|ESE|GSE|OSE|CASE)/.test(t)&&t.length<=5)||t==="CE"||t==="CS")return"CSE";
+  if(/^(SLV|SLY|SIV|5LV|SW|SLVY)$/.test(t))return"SLV";
+  if(/^(BOX|B0X|8OX|BOK)$/.test(t))return"BOX";
+  if(/^(INR|1NR|LNR|INK|IRR|IRE|INF)/.test(t)&&t.length<=6)return"INR";
+  if(/^(IN|1N|LN)$/.test(t))return"IN";return null}
+function lgParse(text){const lines=text.split(/\n/).map(l=>l.trim()).filter(Boolean),out={items:[],date:null,store:null,loc:null};
+  const dm=text.match(/(\d{2})\/(\d{2})\/(\d{2,4})\s*,?\s*(Mon|Tue|Wed|Thu|Fri|Sat|Sun)/i);if(dm){let y=dm[3];if(y.length===2)y="20"+y;out.date=y+"-"+dm[2]+"-"+dm[1]}
+  const sm=text.match(/Store\s*:?\s*(\d{4})/i);if(sm)out.store=sm[1];
+  const hi=lines.findIndex(l=>/Item\s*no|Descrip|Case\s*Unit/i.test(l));
+  if(hi>0)for(let i=hi-1;i>=Math.max(0,hi-3);i--){const l=lines[i].replace(/[^A-Za-z &\-]/g," ").replace(/\s+/g," ").trim();
+    if(l.length>=3&&l.length<=30&&!/\b(inventory|dynamic|location|list|mon|tue|wed|thu|fri|sat|sun|dublin|page|store|time)\b/i.test(l)){out.loc=l.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());break}}
+  const seen={};
+  for(const raw of lines){const L=raw.replace(/\$/g,"5");const m=L.match(/([0-9S]{5})\s*[\/,|\]]?\s*([0-9]{3})(?![0-9])/);if(!m)continue;
+    const no=m[1].replace(/S/g,"5")+"/"+m[2];let rest=L.slice(m.index+m[0].length);
+    const am=rest.match(/\bA[a-z]{3,6}\b/);if(am&&am.index<8)rest=rest.slice(am.index+am[0].length);
+    const toks=rest.split(/\s+/).map(w=>w.replace(/^[|\[\]{}()_“”"'`~:;,]+|[|\[\]{}_“”"'`~:;,]+$/g,"")).filter(Boolean);
+    const desc=[];let i=0;
+    for(;i<toks.length;i++){const w=toks[i],u=lgUnit(w);if(desc.length&&(u==="CSE"||u==="SLV"||u==="BOX")&&!(u!=="CSE"&&lgUnit(toks[i+1]||"")==="CSE"))break;
+      if(!/^[A-Z0-9.][A-Z0-9.\-\/&+'%]*$/.test(w)){if(desc.length)break;continue}desc.push(w)}
+    let c=null,sub=null;const tail=toks.slice(i);
+    for(const w of tail){const u=lgUnit(w);if(!c&&(u==="CSE"||u==="SLV"||u==="BOX")){c=u;continue}if(!sub&&(u==="INR"||(c&&u==="SLV"&&c!=="SLV")||(c&&u==="BOX"&&c!=="BOX")))sub=u}
+    const it={no,name:desc.join(" ").trim(),c:c||"CSE",s:sub};
+    if(seen[no]){if(it.name.length>seen[no].name.length)Object.assign(seen[no],it);continue}
+    seen[no]=it;out.items.push(it)}
+  return out}
+function lgLib(){return new Promise((res,rej)=>{if(window.Tesseract)return res();const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";sc.onload=()=>res();sc.onerror=()=>{sc.remove();rej(new Error("lib"))};document.head.appendChild(sc)})}
+async function lgImg(f){let b;try{b=await createImageBitmap(f,{imageOrientation:"from-image"})}catch(e){b=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error("img"));im.src=URL.createObjectURL(f)})}
+  const w=b.width,h=b.height,k=Math.min(1.5,2000/Math.min(w,h)),cv=document.createElement("canvas");cv.width=Math.round(w*k);cv.height=Math.round(h*k);
+  const x=cv.getContext("2d",{willReadFrequently:true});x.drawImage(b,0,0,cv.width,cv.height);
+  const id=x.getImageData(0,0,cv.width,cv.height),d=id.data;for(let i=0;i<d.length;i+=4){const g=d[i]*.299+d[i+1]*.587+d[i+2]*.114;d[i]=d[i+1]=d[i+2]=g}x.putImageData(id,0,0);return cv}
+function lgOv(msg,p){let o=document.getElementById("lgov");if(!o){o=document.createElement("div");o.id="lgov";o.className="ov";o.innerHTML='<div class="dlg"><h3>Reading the sheet…</h3><p class="mute" id="lgmsg"></p><div class="lgpb"><i></i></div></div>';document.body.appendChild(o)}
+  o.querySelector("#lgmsg").textContent=msg;o.querySelector(".lgpb i").style.width=Math.round((p||0)*100)+"%"}
+const lgOvOff=()=>{const o=document.getElementById("lgov");if(o)o.remove()};
+async function lgScan(files){files=[...files];if(!files.length)return;if(!LGD)LGD=lgNew();let added=0,found=0;
+  try{lgOv("Getting the reader ready. The first time can take a minute.",0);await lgLib();
+    if(!lgW){lgW=await Tesseract.createWorker("eng",1,{logger:m=>{if(m.status==="recognizing text")lgOv(lgMsg,m.progress)}});await lgW.setParameters({tessedit_pageseg_mode:"4"})}
+    for(let i=0;i<files.length;i++){lgMsg="Page "+(i+1)+" of "+files.length;lgOv(lgMsg,0);const cv=await lgImg(files[i]);const r=await lgW.recognize(cv);const P=lgParse(r.data.text);found+=P.items.length;if(!P.items.length)continue;
+      if(P.date&&!LGD.items.length&&!LGD.editId)LGD.date=P.date;if(P.store)LGD.store=P.store;LGD.pages++;
+      for(const x of P.items){if(LGD.items.some(y=>y.no===x.no))continue;const c=LGCAT[x.no];
+        const it={no:x.no,name:c?c.name:(x.name||x.no),loc:P.loc||(c&&c.loc)||("Page "+LGD.pages),u:c?Object.assign({},c.u):{c:x.c,s:x.s,n:"IN"}};LGD.items.push(it);lgCat(it);added++}}
+  }catch(err){lgOvOff();lgSaveAll();if(!LGD.items.length)LGD=null;lgSaveAll();
+    await modal("Couldn’t read the sheet",{ok:"OK",no:"Close",msg:err&&err.message==="lib"?"The reader didn’t load. Check your internet connection and try again.":"Something went wrong reading that photo. Try again with a clearer photo."});render();return}
+  lgOvOff();if(!LGD.items.length)LGD=null;lgSaveAll();
+  if(!found)await modal("No items found",{ok:"OK",no:"Close",msg:"Couldn’t find any items in that photo. Take it straight on, in good light, with the whole page in view."});
+  else if(!added)await modal("Already on your list",{ok:"OK",no:"Close",msg:"All "+found+" items on that page are already in this count."});
+  if(LGD)go("lenter");else render()}
+const lgFile=document.createElement("input");lgFile.type="file";lgFile.accept="image/*";lgFile.multiple=true;lgFile.hidden=true;document.body.appendChild(lgFile);
+lgFile.addEventListener("change",()=>{const f=lgFile.files;lgScan(f).finally(()=>{lgFile.value=""})});
+function lgRender(){let h="";
+  if(view==="large"){
+    h=`<button class="back" data-go="home">← Home</button><div class="eye">Scan a count sheet</div><h1>Large counts</h1><p class="mute">Take a photo of a printed count sheet. The app reads the printed item list and makes a count page for you to fill in.</p>`;
+    if(LGD&&LGD.items.length)h+=`<button class="card home" data-lgopen="1"><span class="b">${svg("list",24)}</span><span>${LGD.editId?"Continue editing":"Continue count"}<small>${lgCounted(LGD)} of ${LGD.items.length} counted · ${LGD.pages} page${LGD.pages===1?"":"s"}</small></span><span class="arr">→</span></button>`;
+    h+=`<button class="pri lgscan" data-lgscan="1">📷 Scan ${LGD&&LGD.items.length?"another page":"a page"}</button>`;
+    h+=`<h2>Saved large counts</h2>`+(LGS.length?`<div class="list">${LGS.map(x=>`<div class="it" data-lgview="${x.id}" style="cursor:pointer"><div><div>${nice(x.date)}</div><div class="mute" style="font-weight:400;font-size:14px">${lgCounted(x)} of ${x.items.length} counted</div></div><span class="chk" style="color:var(--mute)">→</span></div>`).join("")}</div>`:`<p class="mute">None saved yet.</p>`);
+  }else if(view==="lenter"){
+    if(!LGD){view="large";return lgRender()}const d=LGD;
+    h=`<button class="back" data-go="large">← Large counts</button><div class="eye">${d.editId?"Editing saved count":"Temp count"}${d.store?" · Store "+esc(d.store):""}</div><h1>Large count</h1>
+    <label class="mute" style="font-weight:600">Count date</label><input type="date" id="lgdt" value="${esc(d.date)}">
+    <div class="lgbar"><button class="ghost" data-lgscan="1">📷 Add page</button><button class="ghost" data-lgfix="1">${lgFix?"✓ Done fixing":"✎ Fix list"}</button></div>
+    <input type="text" id="lgq" class="srch" placeholder="Search items…" value="${esc(lgQ)}" autocomplete="off" autocapitalize="off">`;
+    const locs=[...new Set(d.items.map(it=>it.loc))];let n=0;
+    for(const loc of locs){h+=`<h2 data-lgloc="1">${esc(loc)}</h2>`;
+      for(const it of d.items.filter(x=>x.loc===loc)){n++;const v=d.v[it.no]||{},ks=lgKeys(it),nm=esc((it.name+" "+it.no).toLowerCase());
+        if(lgFix)h+=`<div class="card lgi" data-lgnm="${nm}"><div class="lgfx"><input type="text" data-lgname="${esc(it.no)}" value="${esc(it.name)}" placeholder="Item name"><span class="mono">${esc(/^ADD-/.test(it.no)?"Added by you":it.no)}</span>${["c","s","n"].map(k=>`<select data-lgu="${esc(it.no)}|${k}" aria-label="Unit">${["",...LGU[k]].map(o=>`<option value="${o}"${(it.u[k]||"")===o?" selected":""}>${o||"—"}</option>`).join("")}</select>`).join("")}<button class="lgdel" data-lgdel="${esc(it.no)}" aria-label="Remove item">🗑</button></div></div>`;
+        else h+=`<div class="card lgi${ks.some(k=>v[k])?" got":""}" data-lgnm="${nm}"><div class="rh"><span class="num">${String(n).padStart(2,"0")}</span><span>${esc(it.name)}</span><span class="mono lgno">${/^ADD-/.test(it.no)?"":esc(it.no)}</span></div><div class="row3" style="grid-template-columns:repeat(${ks.length||1},1fr)">${ks.map(k=>`<div><label>${esc(it.u[k])}</label><div class="fld"><input inputmode="decimal" data-lg="${esc(it.no)}|${k}" value="${esc(v[k]||"")}"><button class="plus" data-add="1" aria-label="Add amount">+</button></div></div>`).join("")}</div></div>`}}
+    if(lgFix)h+=`<div class="card"><label class="mute" style="font-weight:600">Add an item</label><input type="text" id="lgnew" placeholder="Item name"><button class="pri" data-lgadd="1">+ Add item</button></div>`;
+    h+=`<p class="mute" id="lgnores" style="display:none">No items match your search.</p>`;
+  }else if(view==="ldetail"){
+    const x=LGS.find(q=>q.id===arg);if(!x){view="large";return lgRender()}
+    h=`<button class="back" data-go="large">← Large counts</button><div class="eye">Saved large count${x.store?" · Store "+esc(x.store):""}</div><h1>${nice(x.date)}</h1><div class="acts"><button class="pri" data-lgedit="${x.id}">✎ Edit</button><button class="del" data-lgdelsess="${x.id}">🗑 Delete</button></div>`;
+    const locs=[...new Set(x.items.map(it=>it.loc))];let n=0;
+    for(const loc of locs){h+=`<h2>${esc(loc)}</h2><div class="card" style="padding:0;overflow:hidden">${x.items.filter(q=>q.loc===loc).map(it=>{n++;const ks=lgKeys(it),v=it.v||{};
+      return `<div class="dr"><div class="rh"><span class="num">${String(n).padStart(2,"0")}</span>${esc(it.name)}</div><div class="tiles" style="grid-template-columns:repeat(${ks.length||1},1fr)">${ks.map(k=>`<div class="tile"><span>${esc(it.u[k])}</span><b>${v[k]?esc(v[k]):"–"}</b></div>`).join("")}</div></div>`}).join("")}</div>`}}
+  return h}
+function lgFilter(){const q=lgQ.trim().toLowerCase();let any=false;
+  document.querySelectorAll("#app .lgi").forEach(c=>{const ok=!q||c.dataset.lgnm.includes(q);c.style.display=ok?"":"none";if(ok)any=true});
+  document.querySelectorAll("#app h2[data-lgloc]").forEach(h=>{let e=h.nextElementSibling,vis=false;while(e&&e.tagName!=="H2"){if(e.classList.contains("lgi")&&e.style.display!=="none")vis=true;e=e.nextElementSibling}h.style.display=vis||!q?"":"none"});
+  const nr=document.getElementById("lgnores");if(nr)nr.style.display=q&&!any?"":"none"}
+async function lgSave(){document.querySelectorAll("[data-base]").forEach(commitAdd);const d=LGD;if(!d)return;
+  if(!lgCounted(d)&&!(await modal("Nothing counted yet",{ok:"Save anyway",msg:"No numbers have been entered."})))return;
+  const items=d.items.map(it=>({no:it.no,name:it.name,loc:it.loc,u:Object.assign({},it.u),v:Object.fromEntries(lgKeys(it).filter(k=>(d.v[it.no]||{})[k]).map(k=>[k,d.v[it.no][k]]))}));
+  const x={id:d.editId||uid(),date:d.date,store:d.store,pages:d.pages,items};
+  if(d.editId)LGS=LGS.map(q=>q.id===d.editId?x:q);else LGS.unshift(x);
+  LGD=null;lgFix=false;lgSaveAll();go("ldetail",x.id);try{crateRain(items.filter(it=>Object.keys(it.v).length).map(()=>({section:"Stock room"})))}catch(e){}}
+async function lgCancel(){const b=LGD&&LGD.editId;
+  if(LGD&&!b&&LGD.items.length&&!(await modal("Discard this large count?",{ok:"Discard",msg:"The scanned list and any numbers will be cleared."})))return;
+  LGD=null;lgFix=false;lgSaveAll();go(b?"ldetail":"large",b)}
+document.addEventListener("click",e=>{if(view!=="lenter")return;const b=e.target.closest&&e.target.closest("#rad [data-act]");if(!b)return;
+  e.stopPropagation();e.preventDefault();radHide();if(b.dataset.act==="save")lgSave();else lgCancel()},true);
+document.addEventListener("click",async e=>{const t=e.target.closest&&e.target.closest("[data-lgscan],[data-lgopen],[data-lgview],[data-lgfix],[data-lgdel],[data-lgadd],[data-lgedit],[data-lgdelsess]");if(!t)return;const D=t.dataset;
+  if(D.lgscan){lgFile.click();return}
+  if(D.lgopen){go("lenter");return}
+  if(D.lgview){go("ldetail",D.lgview);return}
+  if(D.lgfix){lgFix=!lgFix;render();return}
+  if(D.lgdel){LGD.items=LGD.items.filter(x=>x.no!==D.lgdel);delete LGD.v[D.lgdel];if(!LGD.items.length&&!LGD.editId){LGD=null;lgFix=false;lgSaveAll();go("large");return}lgSaveAll();render();return}
+  if(D.lgadd){const i=document.getElementById("lgnew"),nm=(i.value||"").trim().toUpperCase();if(!nm)return;const loc=LGD.items.length?LGD.items[LGD.items.length-1].loc:"Extra";
+    LGD.items.push({no:"ADD-"+uid().slice(-6).toUpperCase(),name:nm,loc,u:{c:"CSE",s:"INR",n:"IN"}});lgSaveAll();render();return}
+  if(D.lgedit){if(lgHasVals(LGD)&&!LGD.editId&&!(await modal("Replace unsaved large count?",{ok:"Replace",msg:"Your unsaved large count will be cleared."})))return;
+    const x=LGS.find(q=>q.id===D.lgedit);LGD={editId:x.id,date:x.date,store:x.store||"",pages:x.pages||0,items:x.items.map(it=>({no:it.no,name:it.name,loc:it.loc,u:Object.assign({},it.u)})),v:Object.fromEntries(x.items.map(it=>[it.no,Object.assign({},it.v||{})]))};lgFix=false;lgSaveAll();go("lenter");return}
+  if(D.lgdelsess){if(await modal("Delete this large count?",{ok:"Delete"})){LGS=LGS.filter(q=>q.id!==D.lgdelsess);lgSaveAll();go("large")}return}});
+document.addEventListener("input",e=>{const t=e.target;if(!t.dataset)return;
+  if(t.dataset.lg&&LGD){const p=t.dataset.lg.split("|");(LGD.v[p[0]]=LGD.v[p[0]]||{})[p[1]]=t.value;lgSaveAll();const c=t.closest(".lgi"),it=LGD.items.find(x=>x.no===p[0]);if(c&&it)c.classList.toggle("got",lgKeys(it).some(k=>(LGD.v[p[0]]||{})[k]))}
+  if(t.id==="lgdt"&&LGD){LGD.date=t.value||today();lgSaveAll()}
+  if(t.id==="lgq"){lgQ=t.value;lgFilter()}
+  if(t.dataset.lgname&&LGD){const it=LGD.items.find(x=>x.no===t.dataset.lgname);if(it){it.name=t.value;lgCat(it);lgSaveAll()}}});
+document.addEventListener("change",e=>{const t=e.target;if(t.dataset&&t.dataset.lgu&&LGD){const p=t.dataset.lgu.split("|"),it=LGD.items.find(x=>x.no===p[0]);if(it){it.u[p[1]]=t.value||null;lgCat(it);lgSaveAll()}}});
 render();
 logoIntro();
 if(SY.url)setTimeout(()=>syncNow(),800);
