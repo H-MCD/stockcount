@@ -102,6 +102,10 @@ re-asking. Keep it up to date whenever a decision or feature changes.
   unit word was actually read. Owner chose "improve the free reader" over Claude/AI reading.
   On the compressed test photos: clean 32/33, names 27, units 23; written 33/33, names 31, units 23.
   Real phone photos are ~2× sharper — ask the owner for full-size files (Share → Save to Files → attach) to tune.
+- **PDF upload (1 Dec, branch `pdf-upload`):** "📄 Upload the PDF" button on the Large counts page (the scan picker also
+  takes PDFs). pdf.js 3.11.174 from jsdelivr (`lgPdfLib`). A PDF with real text (from the system) is read exactly from
+  its text, no OCR (`lgPdfText` → `lgParse`, all pages at once, instant). A scanned PDF (pictures only) is rendered
+  per page (`lgPdfImg`) and read like a photo (`lgOcr`). Big photos are shrunk to ~2000 px before the table finder.
 - **Rejected (1 Dec): a word list / dictionary to fix names.** Owner: the item names change all the time, the sheet
   was just a sample — names must come from the page only, no guessing from a fixed list.
 - Sub unit: if a row reaches "IN" with no INR/SLV seen → none; if unknown → INR (most rows have INR).
