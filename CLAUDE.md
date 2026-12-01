@@ -82,6 +82,17 @@ re-asking. Keep it up to date whenever a decision or feature changes.
 - **Owner's rule (1 Dec): no filtering.** Everything read off the paper must appear in the app — never drop an item
   as a "duplicate" or "misread" (a de-dupe step once removed the real CUP HOT-0.4L). Only the same item number is
   merged; a half-read number (`50456/???`) is folded into the full one only if exactly one matches, otherwise shown as is.
+- **Table reader (1 Dec, main path — owner's idea "find the table border first"):** `lgGrid` finds the ruled lines
+  (Hough on a dark-pixel mask, slopes up to ±0.36; a ruled line must be dark ≥60 % of the way across the table, text
+  lines aren't), follows the row lines down the page (fills up to 2 missed lines from nearby weaker peaks), then
+  `lgTable` redraws the table flat **cell by cell** (each cell from its 4 corner crossings, so bends/perspective are
+  fine; cell borders blanked). `lgReadTable` reads each column 8 rows at a time (page mode 6); unit columns (right of
+  the widest = description column) are enlarged 3×, lighting-evened and black-and-white (`lgBoost`). Columns are
+  identified by content (item numbers, "Active", case words, "IN"); a missed column line just merges two columns.
+  Table numbers are trusted, except when both rough readings agree on a number 1–2 characters off (then that wins).
+  Rough-reading leftovers that are only misreads of a table row are dropped (no real row is ever dropped).
+  Results on the owner's photos: clean 33/33 items, 32 names, 31/33 units; written-on 33/33, 29 names, 26 units.
+  If no table is found, the older paths below are used.
 - **Straightening + column reading (1 Dec, `lgRect`):** after the two readings, guide points per row (item number,
   "Active", description start, case unit, sub unit, "IN") give each column as a smooth curve; the photo is re-drawn
   flat with a mesh warp (`lgWarp`, handles bent pages), table lines are erased for the unit columns (`lgNoLines`),

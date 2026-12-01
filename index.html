@@ -1406,10 +1406,10 @@ const lgCat=it=>{if(!/^ADD-/.test(it.no))LGCAT[it.no]={name:it.name,loc:it.loc,u
 const lgT=w=>w.replace(/[^A-Za-z0-9]/g,"").toUpperCase();
 function lgUnit(w){const t=lgT(w);if(!t)return null;
   if((/^(CSE|ESE|GSE|OSE|CASE)/.test(t)&&t.length<=5)||/^(CE|CS|CEA|CSA|CSF|CSB|CBE|CSL)$/.test(t))return"CSE";
-  if(/^(SLV|SLY|SIV|5LV|SW|SLVY)$/.test(t))return"SLV";
+  if(/^(SLV|SLY|SIV|5LV|SW|SLVY|STV|SUV|SV|SIY|SLW)$/.test(t))return"SLV";
   if(/^(BOX|B0X|8OX|BOK)$/.test(t))return"BOX";
   if((/^(INR|1NR|LNR|INK|IRR|IRE|INF)/.test(t)&&t.length<=6)||/^(NR|IMR|INB|LMR|IHR)$/.test(t))return"INR";
-  if(/^(IN|1N|LN)$/.test(t))return"IN";return null}
+  if(/^(IN|1N|LN)$/.test(t))return"IN";if(t.length<=5){if(/INR|1NR|LNR/.test(t))return"INR";if(/SLV|SWV|SLY/.test(t))return"SLV";if(/CSE/.test(t))return"CSE";if(/BOX/.test(t))return"BOX"}return null}
 function lgRow(rest){const am=rest.match(/\bA[a-z]{3,6}\b/);if(am&&am.index<8)rest=rest.slice(am.index+am[0].length);
   const toks=rest.split(/\s+/).map(w=>w.replace(/^[|\[\]{}()_“”"'`~:;,]+|[|\[\]{}_“”"'`~:;,]+$/g,"")).filter(Boolean);
   const desc=[];let i=0;
@@ -1491,6 +1491,97 @@ function lgNoLines(cv,len){const w=cv.width,h=cv.height,ctx=cv.getContext("2d",{
   for(let x=0;x<w;x++){let st=-1;for(let y=0;y<=h;y++){const on=y<h&&(dark[y*w+x]||(y+1<h&&dark[(y+1)*w+x]));if(on&&st<0)st=y;if(!on&&st>=0){if(y-st>=len)for(let k=st;k<y;k++)kill[k*w+x]=1;st=-1}}}
   for(let i=0;i<w*h;i++)if(kill[i]||(i%w>0&&kill[i-1])||(i%w<w-1&&kill[i+1])||kill[i-w]||kill[i+w]){d[i*4]=d[i*4+1]=d[i*4+2]=255}
   ctx.putImageData(id,0,0);return cv}
+/* ===== find the table's ruled lines, then read it cell by cell ===== */
+function lgLines(G,w,h,vert,thr){ // G: Uint8 dark mask (1=dark) of size w*h; finds straight ruled lines near horizontal (or vertical)
+  const A=[],N=161,amax=0.36,L=vert?h:w,M=vert?w:h,off=Math.ceil(L*amax)+2,B=M+2*off,acc=new Uint32Array(N*B),sl=[];
+  for(let a=0;a<N;a++)sl.push(-amax+2*amax*a/(N-1));
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(!G[y*w+x])continue;const t=vert?y:x,v=vert?x:y;for(let a=0;a<N;a++){const b=Math.round(v-sl[a]*t)+off;acc[a*B+b]++}}
+  let mx=0;for(let i=0;i<acc.length;i++)if(acc[i]>mx)mx=acc[i];const T=mx*thr,cand=[];
+  for(let a=0;a<N;a++)for(let b=1;b<B-1;b++){const v=acc[a*B+b];if(v>=T&&v>=acc[a*B+b-1]&&v>=acc[a*B+b+1])cand.push([v,sl[a],b-off])}
+  cand.sort((p,q)=>q[0]-p[0]);const out=[],mid=L/2;
+  for(const [v,m,b] of cand){const c=b+m*mid;if(out.some(o=>Math.abs(o.c-c)<Math.max(4,M*.006)))continue;out.push({m,b,c,v})}
+  out.sort((p,q)=>p.c-q.c);out.near=(c,m,tol)=>{let best=null,bv=0;for(let a=0;a<N;a++){if(Math.abs(sl[a]-m)>.05)continue;for(let b=1;b<B-1;b++){const cc=b-off+sl[a]*mid;if(Math.abs(cc-c)>tol)continue;const v=acc[a*B+b];if(v>bv){bv=v;best={m:sl[a],b:b-off,c:cc,v}}}}return best};return out}
+function lgGrid(cv){const W=cv.width,Hh=cv.height,s=Math.min(1,1100/Math.max(W,Hh)),w=Math.round(W*s),h=Math.round(Hh*s);
+  const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(cv,0,0,w,h);const d=x.getImageData(0,0,w,h).data;
+  const g=new Float32Array(w*h);for(let i=0;i<w*h;i++)g[i]=d[i*4];
+  const I=new Float64Array((w+1)*(h+1));for(let y=0;y<h;y++){let r=0;for(let xx=0;xx<w;xx++){r+=g[y*w+xx];I[(y+1)*(w+1)+xx+1]=I[y*(w+1)+xx+1]+r}}
+  const R=12,G=new Uint8Array(w*h);for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++){const x0=Math.max(0,xx-R),x1=Math.min(w,xx+R+1),y0=Math.max(0,y-R),y1=Math.min(h,y+R+1);
+    const m=(I[y1*(w+1)+x1]-I[y0*(w+1)+x1]-I[y1*(w+1)+x0]+I[y0*(w+1)+x0])/((x1-x0)*(y1-y0));G[y*w+xx]=g[y*w+xx]<m-14?1:0}
+  // keep only thin long strokes: a ruled line has dark pixels along it for a long way
+  // a ruled line is dark almost all the way along; a line of text has gaps between words
+  const cover=(l,vert,a0,a1)=>{let on=0,n=0;for(let t=Math.max(0,Math.round(a0));t<Math.min(vert?h:w,Math.round(a1));t++){const v=l.b+l.m*t,x0=vert?Math.round(v):t,y0=vert?t:Math.round(v);let hit=0;
+      for(let e=-1;e<=1&&!hit;e++){const xx=vert?x0+e:x0,yy=vert?y0:y0+e;if(xx>=0&&yy>=0&&xx<w&&yy<h&&G[yy*w+xx])hit=1}on+=hit;n++}return n?on/n:0};
+  const V0=lgLines(G,w,h,true,.45);if(V0.length<2)return null;const xl=V0[0].c,xr=V0[V0.length-1].c;
+  let Hs=lgLines(G,w,h,false,.18);const near0=Hs.near;Hs=Hs.filter(l=>cover(l,false,xl,xr)>.6);Hs.near=near0;
+  let Vs=lgLines(G,w,h,true,.18);if(window.__lgDebug)window.__lgDebugG={H:Hs.map(l=>[Math.round(l.c),l.v,+l.m.toFixed(3)]),V:Vs.map(l=>[Math.round(l.c),l.v,+l.m.toFixed(3)]),w,h};
+  // the table: vertical lines that cross most horizontal lines, and evenly spaced horizontal lines between them
+  if(Hs.length<6||Vs.length<4)return null;
+  const yAt=(l,xx)=>l.b+l.m*xx,xAt=(l,yy)=>l.b+l.m*yy;
+  // rows: follow the lines down the page, step by step (spacing grows slowly with perspective);
+  // skip stray lines that sit too close, and fill in up to two missed lines where a gap is 2-3 rows tall
+  const Hst=Hs.filter(l=>l.v>=Math.max(...Hs.map(q=>q.v))*.5),gs=Hst.slice(1).map((l,i)=>l.c-Hst[i].c).filter(g=>g>6).sort((p,q)=>p-q),gm=gs[gs.length>>1]||20;let rows=[];
+  const vmax=Math.max(...Hs.map(l=>l.v));let bestSc=-1;
+  for(let s0=0;s0<Hs.length;s0++){if(Hs[s0].v<vmax*.5)continue;const run=[Hs[s0]];let pg=gm,ins=0;
+    for(let i=s0+1;i<Hs.length;i++){const g=Hs[i].c-run[run.length-1].c;
+      if(g<pg*.65)continue;
+      const k=Math.round(g/pg);if(k<1||k>3||Math.abs(g/k-pg)>pg*.3)break;
+      const a=run[run.length-1],b=Hs[i];for(let q=1;q<k;q++){const f=q/k,m=a.m+(b.m-a.m)*f,c=a.c+(b.c-a.c)*f,nb=Hs.near(c,m,(g/k)*.3);run.push(nb&&nb.v>vmax*.12?nb:{m,b:a.b+(b.b-a.b)*f,c,v:0});ins++}
+      run.push(b);pg=pg*.5+(g/k)*.5}
+    const sc=run.length-ins*2.5;if(sc>bestSc){bestSc=sc;rows=run}}
+  if(rows.length<6)return null;
+  const top=rows[0],bot=rows[rows.length-1],cols=Vs.filter(v=>{const y1=yAt(top,v.c),y2=yAt(bot,v.c),x1=xAt(v,y1),x2=xAt(v,y2);return x1>0&&x2>0&&x1<w&&x2<w&&cover(v,true,y1,y2)>.6});
+  if(cols.length<4)return null;
+  const S=1/s,P=(hl,vl)=>{const yy=(hl.b+hl.m*vl.b)/(1-hl.m*vl.m),xx=vl.b+vl.m*yy;return[xx*S,yy*S]};
+  return{pts:rows.map(r=>cols.map(v=>P(r,v))),rows:rows.length-1,cols:cols.length-1}}
+function lgTable(cv,gr){ // redraw the table flat, one cell at a time; blank out the ruled lines
+  const R=gr.rows,C=gr.cols,P=gr.pts,len=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  const cw=[];for(let j=0;j<C;j++){let s=0;for(let i=0;i<=R;i++)s+=len(P[i][j],P[i][j+1]);cw.push(s/(R+1))}
+  let rh=0;for(let i=0;i<R;i++)for(let j=0;j<=C;j++)rh+=len(P[i][j],P[i+1][j]);rh/=R*(C+1);
+  const k=Math.max(1,46/rh),X=[0];for(const v of cw)X.push(X[X.length-1]+v*k);const RH=Math.round(rh*k),W=Math.round(X[C]),H=RH*R;
+  const src=cv.getContext("2d",{willReadFrequently:true}).getImageData(0,0,cv.width,cv.height),S=src.data,sw=cv.width,sh=cv.height,out=new ImageData(W,H),o=out.data,pad=Math.max(2,Math.round(RH*.08));
+  for(let i=0;i<R;i++)for(let j=0;j<C;j++){const a=P[i][j],b=P[i][j+1],c=P[i+1][j+1],d=P[i+1][j],x0=Math.round(X[j]),x1=Math.round(X[j+1]);
+    for(let yy=i*RH;yy<(i+1)*RH;yy++){const v=(yy-i*RH+.5)/RH;for(let xx=x0;xx<x1;xx++){const u=(xx-x0+.5)/(x1-x0),q=(yy*W+xx)*4;let g=255;
+      if(xx-x0>=2&&x1-xx>2&&yy-i*RH>=pad&&(i+1)*RH-yy>pad){const px=(1-u)*(1-v)*a[0]+u*(1-v)*b[0]+u*v*c[0]+(1-u)*v*d[0],py=(1-u)*(1-v)*a[1]+u*(1-v)*b[1]+u*v*c[1]+(1-u)*v*d[1];
+        if(px>=0&&py>=0&&px<sw-1&&py<sh-1){const X0=px|0,Y0=py|0,fx=px-X0,fy=py-Y0,m=(Y0*sw+X0)*4,n=m+sw*4;g=(S[m]*(1-fx)+S[m+4]*fx)*(1-fy)+(S[n]*(1-fx)+S[n+4]*fx)*fy}}
+      o[q]=o[q+1]=o[q+2]=g;o[q+3]=255}}}
+  const t=document.createElement("canvas");t.width=W;t.height=H;t.getContext("2d").putImageData(out,0,0);return{cv:t,X,RH,R,C}}
+async function lgReadTable(cv){const gr=lgGrid(cv);if(!gr||gr.rows<5||gr.cols<5)return null;const T=lgTable(cv,gr);if(window.__lgDebug)window.__lgDebug.push(T.cv.toDataURL("image/jpeg",.8));
+  const cells=[];await lgW.setParameters({tessedit_pageseg_mode:"6"});
+  let jw=0;for(let j=1;j<T.C;j++)if(T.X[j+1]-T.X[j]>T.X[jw+1]-T.X[jw])jw=j;
+  for(let j=0;j<T.C;j++){const col=Array.from({length:T.R},()=>[]),boost=j>jw,sc=boost?3:1,CH=8;
+    // read the column a few rows at a time (tall thin strips confuse the reader)
+    for(let r0=0;r0<T.R;r0+=CH){const n=Math.min(CH,T.R-r0),x=T.X[j],raw=lgCrop(T.cv,x,r0*T.RH,T.X[j+1]-x,n*T.RH),c=lgBoost(raw,sc,T.RH,boost),r=await lgW.recognize(c,{},{tsv:true});
+      for(const ln of (r.data.tsv||"").split("\n")){const q=ln.split("\t");if(q.length<12||q[0]!=="5")continue;const t=q.slice(11).join(" ").trim();if(!t)continue;const i=r0+Math.floor((+q[7]+(+q[9])/2)/sc/T.RH);if(i>=r0&&i<r0+n)col[i].push([+q[6],t])}}
+    cells.push(col.map(ws=>ws.sort((p,q)=>p[0]-q[0]).map(w=>w[1]).join(" ").trim()))}
+  if(window.__lgDebug)window.__lgCells=cells;
+  // which column is which, by what's in it (a missed ruled line just merges two columns)
+  const NO=/([0-9S$](?: ?[0-9S$]){4}) ?[\/,|]? ?([0-9]{3})/,cnt=f=>cells.map(col=>col.filter(f).length),best=(arr,from,to)=>{let j=-1,v=0;for(let q=from;q<to;q++)if(arr[q]>v){v=arr[q];j=q}return[j,v]};
+  const [jn,vn]=best(cnt(t=>NO.test(t)),0,T.C);if(jn<0||vn<T.R*.3)return null;
+  const toks=t=>t.split(/\s+/).filter(Boolean),isCase=w=>{const u=lgUnit(w);return u==="CSE"||u==="SLV"||u==="BOX"};
+  const [ju]=best(cnt(t=>{const k=toks(t);return k.length&&lgUnit(k[k.length-1])==="IN"}),jn+1,T.C);
+  const [jc]=best(cnt(t=>toks(t).some(isCase)),jn+1,ju>0?ju:T.C);if(jc<0)return null;
+  const st=cnt(t=>/^A[a-z]{3,6}$/i.test((toks(t)[0]||"").replace(/[^A-Za-z]/g,"")))[jn+1]>T.R*.3?jn+1:jn,descCols=[];for(let q=st+1;q<jc;q++)descCols.push(q);
+  return cells[jn].map((t,i)=>{const m=t.replace(/\$/g,"5").match(NO);const no=m?m[1].replace(/ /g,"").replace(/S/g,"5")+"/"+m[2]:null;
+    let dt=descCols.map(q=>cells[q][i]).join(" ");if(st===jn)dt=dt.replace(/^.*?\bA[a-z]{3,6}\b/,"");
+    const ctoks=toks(cells[jc][i]);let ci=ctoks.findIndex(isCase);if(!descCols.length&&ci>0)dt=ctoks.slice(0,ci).join(" ");
+    const name=dt.replace(/^[^A-Za-z0-9.]+|[^A-Za-z0-9.)]+$/g,"").replace(/\s+/g," ").toUpperCase().trim();
+    const cu=ci>=0?lgUnit(ctoks[ci]):null;
+    // sub unit: the rest of the case cell, then the columns up to the unit column (minus a final "IN")
+    let rest=(ci>=0?ctoks.slice(ci+1):[]);for(let q=jc+1;q<(ju>0?ju+1:T.C);q++)rest=rest.concat(toks(cells[q][i]));
+    if(rest.length&&lgUnit(rest[rest.length-1])==="IN")rest.pop();
+    let su=null;for(const w of rest){const u=lgUnit(w);if(u==="INR"||u==="SLV"||u==="BOX"){su=u;break}}
+    return{no,row:i,name,c:cu,s:su,sEmpty:!su&&rest.join("").replace(/[^A-Za-z]/g,"").length<2}})}
+function lgBoost(c,sc,rh,bin){ // enlarge, even out the light, make it black-and-white, wipe ruled-line leftovers
+  const w=Math.round(c.width*sc),h=Math.round(c.height*sc),u=document.createElement("canvas");u.width=w;u.height=h;const x=u.getContext("2d",{willReadFrequently:true});x.imageSmoothingQuality="high";x.drawImage(c,0,0,w,h);
+  const id=x.getImageData(0,0,w,h),d=id.data,g=new Float32Array(w*h);for(let i=0;i<w*h;i++)g[i]=d[i*4];
+  const I=new Float64Array((w+1)*(h+1)),J=new Float64Array((w+1)*(h+1));for(let y=0;y<h;y++){let r=0,k=0;for(let q=0;q<w;q++){const v=g[y*w+q];if(v<250){r+=v;k++}I[(y+1)*(w+1)+q+1]=I[y*(w+1)+q+1]+r;J[(y+1)*(w+1)+q+1]=J[y*(w+1)+q+1]+k}}
+  const R=Math.round(15*sc),n=new Float32Array(w*h),hist=new Uint32Array(256);
+  for(let y=0;y<h;y++)for(let q=0;q<w;q++){const x0=Math.max(0,q-R),x1=Math.min(w,q+R+1),y0=Math.max(0,y-R),y1=Math.min(h,y+R+1);
+    const cn=J[y1*(w+1)+x1]-J[y0*(w+1)+x1]-J[y1*(w+1)+x0]+J[y0*(w+1)+x0],mm=cn>0?(I[y1*(w+1)+x1]-I[y0*(w+1)+x1]-I[y1*(w+1)+x0]+I[y0*(w+1)+x0])/cn:255;
+    const v=g[y*w+q]>=250?255:Math.min(255,g[y*w+q]/Math.max(mm,1)*235);n[y*w+q]=v;hist[v|0]++}
+  let sum=0;for(let i=0;i<256;i++)sum+=i*hist[i];let sB=0,wB=0,best=0,th=160;for(let i=0;i<256;i++){wB+=hist[i];if(!wB)continue;const wF=w*h-wB;if(!wF)break;sB+=i*hist[i];const mB=sB/wB,mF=(sum-sB)/wF,b=wB*wF*(mB-mF)**2;if(b>best){best=b;th=i}}
+  for(let i=0;i<w*h;i++){const v=bin?(n[i]<th?0:255):n[i];d[i*4]=d[i*4+1]=d[i*4+2]=v}x.putImageData(id,0,0);
+  return bin?lgNoLines(u,Math.round(rh*sc*.6)):u}
 function lgCrop(cv,x,y,w,h){x=Math.max(0,Math.round(x));y=Math.max(0,Math.round(y));w=Math.min(cv.width-x,Math.round(w));h=Math.min(cv.height-y,Math.round(h));
   const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(cv,x,y,w,h,0,0,w,h);return c}
 async function lgRect(cv,geo){const R=(geo.rows||[]).filter(r=>!r.part).sort((p,q)=>p.ay-q.ay);if(R.length<6)return null;
@@ -1540,7 +1631,18 @@ async function lgScan(files){files=[...files];if(!files.length)return;if(!LGD)LG
   try{lgOv("Getting the reader ready. The first time can take a minute.",0);await lgLib();
     if(!lgW)lgW=await Tesseract.createWorker("eng",1,{logger:m=>{if(m.status==="recognizing text")lgOv(lgMsg,(lgPass+m.progress)/2)}});
     for(let i=0;i<files.length;i++){lgMsg="Page "+(i+1)+" of "+files.length;lgPass=0;lgOv(lgMsg,0);const cv=await lgImg(files[i]);await lgW.setParameters({tessedit_pageseg_mode:"4"});const r1=await lgW.recognize(cv,{},{text:true,tsv:true});lgPass=1;await lgW.setParameters({tessedit_pageseg_mode:"11"});const r2=await lgW.recognize(cv,{},{text:true,tsv:true});const P=lgCombine(r1.data.text,[r1.data.tsv,r2.data.tsv]);
-      try{const geo={};lgWords(r2.data.tsv||"",geo);lgMsg="Page "+(i+1)+" of "+files.length+" · straightening";lgPass=1;lgOv(lgMsg,.9);const RR=await lgRect(cv,geo);
+      let TB=null;try{lgMsg="Page "+(i+1)+" of "+files.length+" · finding the table";lgOv(lgMsg,.85);TB=await lgReadTable(cv)}catch(err){TB=null}
+      if(TB){const rowsWithNo=TB.filter(t=>t.no);
+        for(const t of rowsWithNo){let o=P.items.find(q=>q.no===t.no);if(!o){o={no:t.no,name:"",c:"CSE",s:null,n:1};P.items.push(o)}o.row=t.row;
+          if(lgNameScore(t.name)>=8)o.name=t.name;if(t.c)o.c=t.c;if(t.s){o.s=t.s;o.dash=false}else if(t.sEmpty){o.s=null;o.dash=true}}
+        // the table gives every row its true number; a leftover from the rough readings that is just a misread of one of
+        // those rows (1–2 characters off, or a half-read "50256/???") would be the same row twice, so it goes
+        if(rowsWithNo.length>=TB.length*.6){const tn=rowsWithNo.map(t=>t.no),dif=(a,b)=>{if(a.length!==b.length)return 9;let d=0;for(let k=0;k<a.length;k++)if(a[k]!==b[k])d++;return d};
+          for(const x of P.items.filter(q=>q.row==null&&!/\?/.test(q.no)&&(q.n||1)>=2)){const t=P.items.find(q=>q.row!=null&&dif(q.no,x.no)<=2&&q.no!==x.no&&(q.n||1)<2);
+            if(t){t.no=x.no;x.gone=1}}   // the rough readings agreed on a number the table misread: trust them
+          P.items=P.items.filter(x=>!x.gone&&(x.row!=null||!P.items.some(t=>t.row!=null&&(dif(t.no,x.no)<=2||(/\?/.test(x.no)&&t.no.startsWith(x.no.slice(0,6)))))))}
+        P.items.sort((p,q)=>(p.row??1e9)-(q.row??1e9)||(p.cy??1e9)-(q.cy??1e9))}
+      if(!TB)try{const geo={};lgWords(r2.data.tsv||"",geo);lgMsg="Page "+(i+1)+" of "+files.length+" · straightening";lgPass=1;lgOv(lgMsg,.9);const RR=await lgRect(cv,geo);
         if(RR)for(const x of RR){const o=P.items.find(q=>q.no===x.no);
           if(o){if(lgNameScore(x.name)>=8&&lgNameScore(x.name)>=lgNameScore(o.name)-6)o.name=x.name;if(x.cf)o.c=x.c;if(x.sf){o.s=x.s;o.dash=false}}
           else if(/^\d{5}\/\d{3}$/.test(x.no))P.items.push(x)}
