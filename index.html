@@ -1405,7 +1405,7 @@ const lgHasVals=d=>!!d&&lgCounted(d)>0;
 const lgCat=it=>{if(!/^ADD-/.test(it.no))LGCAT[it.no]={name:it.name,loc:it.loc,u:Object.assign({},it.u),f:1}};
 const lgT=w=>w.replace(/[^A-Za-z0-9]/g,"").toUpperCase();
 function lgUnit(w){const t=lgT(w);if(!t)return null;
-  if((/^(CSE|ESE|GSE|OSE|CASE)/.test(t)&&t.length<=5)||t==="CE"||t==="CS")return"CSE";
+  if((/^(CSE|ESE|GSE|OSE|CASE)/.test(t)&&t.length<=5)||/^(CE|CS|CEA|CSA|CSF|CSB|CBE|CSL)$/.test(t))return"CSE";
   if(/^(SLV|SLY|SIV|5LV|SW|SLVY)$/.test(t))return"SLV";
   if(/^(BOX|B0X|8OX|BOK)$/.test(t))return"BOX";
   if(/^(INR|1NR|LNR|INK|IRR|IRE|INF)/.test(t)&&t.length<=6)return"INR";
@@ -1417,6 +1417,7 @@ function lgRow(rest){const am=rest.match(/\bA[a-z]{3,6}\b/);if(am&&am.index<8)re
     if(!/^[A-Z0-9.][A-Z0-9.\-\/&+'%]*$/.test(w)){if(desc.length)break;continue}desc.push(w)}
   for(let q=desc.length-1;q>=0;q--)if(/^[A-Z]{1,2}\.$/.test(desc[q]))desc.splice(q,1);
   while(desc.length>1&&lgUnit(desc[desc.length-1])==="IN")desc.pop();
+  if(desc.length>2&&lgUnit(desc[desc.length-1])==="INR"&&/^[A-Z]{1,3}$/.test(desc[desc.length-2]))desc.length-=2;
   if(desc.every(w=>lgUnit(w)))desc.length=0;
   let c=null,sub=null;
   for(const w of toks.slice(i)){const u=lgUnit(w);if(!c&&(u==="CSE"||u==="SLV"||u==="BOX")){c=u;continue}if(!sub&&(u==="INR"||(c&&u==="SLV"&&c!=="SLV")||(c&&u==="BOX"&&c!=="BOX")))sub=u}
@@ -1467,7 +1468,7 @@ function lgCombine(text,tsvs){const P=lgParse(text||""),all=[];for(const t of ts
   const ys=L.filter(x=>x.cy!=null).map(x=>x.cy),gaps=ys.slice(1).map((y,i)=>y-ys[i]).filter(g=>g>2).sort((p,q)=>p-q),gap=gaps.length?gaps[gaps.length>>1]:40;
   const diff=(a,b)=>{let d=0;for(let i=0;i<a.length;i++)if(a[i]!==b[i])d++;return d};
   const drop=new Set();for(const x of L)for(const y of L){if(x===y||drop.has(x)||drop.has(y))continue;
-    const same=x.cy!=null&&y.cy!=null?Math.abs(x.cy-y.cy)<gap*.45:diff(x.no,y.no)<=2;
+    const dd=diff(x.no,y.no),same=x.cy!=null&&y.cy!=null?Math.abs(x.cy-y.cy)<gap*.45&&dd<=3:dd<=2&&Math.min(x.n||1,y.n||1)===1;
     if(same){const lose=(x.n||1)!==(y.n||1)?((x.n||1)<(y.n||1)?x:y):(x.cy==null?x:(y.cy==null?y:(lgNameScore(x.name)<lgNameScore(y.name)?x:y)));drop.add(lose)}}
   P.items=L.filter(x=>!drop.has(x));return P}
 function lgLib(){return new Promise((res,rej)=>{if(window.Tesseract)return res();const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";sc.onload=()=>res();sc.onerror=()=>{sc.remove();rej(new Error("lib"))};document.head.appendChild(sc)})}
