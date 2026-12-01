@@ -1408,7 +1408,7 @@ function lgUnit(w){const t=lgT(w);if(!t)return null;
   if((/^(CSE|ESE|GSE|OSE|CASE)/.test(t)&&t.length<=5)||/^(CE|CS|CEA|CSA|CSF|CSB|CBE|CSL)$/.test(t))return"CSE";
   if(/^(SLV|SLY|SIV|5LV|SW|SLVY)$/.test(t))return"SLV";
   if(/^(BOX|B0X|8OX|BOK)$/.test(t))return"BOX";
-  if(/^(INR|1NR|LNR|INK|IRR|IRE|INF)/.test(t)&&t.length<=6)return"INR";
+  if((/^(INR|1NR|LNR|INK|IRR|IRE|INF)/.test(t)&&t.length<=6)||/^(NR|IMR|INB|LMR|IHR)$/.test(t))return"INR";
   if(/^(IN|1N|LN)$/.test(t))return"IN";return null}
 function lgRow(rest){const am=rest.match(/\bA[a-z]{3,6}\b/);if(am&&am.index<8)rest=rest.slice(am.index+am[0].length);
   const toks=rest.split(/\s+/).map(w=>w.replace(/^[|\[\]{}()_“”"'`~:;,]+|[|\[\]{}_“”"'`~:;,]+$/g,"")).filter(Boolean);
@@ -1435,7 +1435,7 @@ function lgParse(text){const lines=text.split(/\n/).map(l=>l.trim()).filter(Bool
     const r=lgRow(L.slice(m.index+m[0].length));lgMerge(out.items,Object.assign({no:m[1].replace(/ /g,"").replace(/S/g,"5")+"/"+m[2]},r))}
   return out}
 /* rebuild rows from word positions, so layout mistakes don't drop items */
-function lgWords(tsv){const W=[];for(const ln of tsv.split("\n")){const c=ln.split("\t");if(c.length<12||c[0]!=="5")continue;const t=c.slice(11).join(" ").trim();if(!t)continue;
+function lgWords(tsv,geo){const W=[];for(const ln of tsv.split("\n")){const c=ln.split("\t");if(c.length<12||c[0]!=="5")continue;const t=c.slice(11).join(" ").trim();if(!t)continue;
     const x=+c[6],y=+c[7],w=+c[8],h=+c[9];W.push({t,x,cy:y+h/2,r:x+w,h,cf:+c[10]})}
   const A=[],used=new Set(),near=w=>W.filter(v=>v!==w&&v.x>w.x&&v.x-w.r<w.h*2&&Math.abs(v.cy-w.cy)<w.h*.6).sort((p,q)=>p.x-q.x)[0];
   for(const w of W){const t=w.t.replace(/\$/g,"5").replace(/^[^0-9S]+/,"");if(!/^[0-9S]/.test(t))continue;let m=t.match(/^([0-9S]{5})[\/,|\]]?([0-9]{3})(?![0-9])/),r=w.r,part=false;
@@ -1458,6 +1458,14 @@ function lgWords(tsv){const W=[];for(const ln of tsv.split("\n")){const c=ln.spl
       if(!best)break;claimed.add(best);a.ws.push(best);cx=Math.max(cx,best.r);
       if(best.cf>60&&best.x-a.x>hm*3&&best.t.length>=2){const ns=(best.cy-a.cy)/(best.x-a.x);s0=ls==null?ns:(s0+ns)/2;ls=ns}}
     if(ls!=null)sl=s0}
+  if(geo){geo.hm=hm;geo.rows=rows.map(a=>{const ws=a.ws.slice().sort((p,q)=>p.x-q.x),pts=[["no",a.x,a.cy]];let st=0;
+      for(const w of ws){const u=lgUnit(w.t);
+        if(st===0&&/^A[a-z]{3,6}$/.test(w.t.replace(/[^A-Za-z]/g,""))){pts.push(["act",w.x,w.cy]);st=1;continue}
+        if(st===1&&/^[A-Z0-9.][A-Z0-9.\-\/&+'%]*$/.test(w.t)&&!u){pts.push(["desc",w.x,w.cy]);st=2;continue}
+        if(st>=1&&st<3&&(u==="CSE"||u==="SLV"||u==="BOX")){pts.push(["case",w.x,w.cy]);st=3;continue}
+        if(st===3&&(u==="INR"||u==="SLV")){pts.push(["sub",w.x,w.cy]);st=4;continue}
+        if(st>=3&&u==="IN"){pts.push(["in",w.x,w.cy]);st=5}}
+      return{no:a.no,part:a.part,ay:a.cy,pts}})}
   return rows.map(a=>{const ws=a.ws.sort((p,q)=>p.x-q.x),txt=ws.map(v=>v.t).join(" ");const dash=ws.filter(v=>/^[-–—_~.=]+$/.test(v.t)).reduce((s,v)=>s+v.t.length,0)>=3;
     const R=lgRow(txt),inEnd=ws.length&&lgUnit(ws[ws.length-1].t)==="IN";return Object.assign({no:a.no,cy:a.cy,dash:dash||(inEnd&&!R.s&&ws.some(v=>lgUnit(v.t)===R.c))},R)})}
 function lgCombine(text,tsvs){const P=lgParse(text||""),all=[];for(const t of tsvs)for(const x of lgWords(t||""))lgMerge(all,x);for(const x of P.items)lgMerge(all,x);
@@ -1466,6 +1474,60 @@ function lgCombine(text,tsvs){const P=lgParse(text||""),all=[];for(const t of ts
   // keep everything that was read off the page; only rows whose half-read number matched a full one are folded in
   const done=new Set();for(const x of all.filter(q=>/\?\?\?$/.test(q.no))){const c=all.filter(q=>q!==x&&q.no.startsWith(x.no.slice(0,6))&&!/\?/.test(q.no));if(c.length===1)done.add(x)}
   P.items=all.filter(x=>!done.has(x)).sort((p,q)=>(p.cy??1e9)-(q.cy??1e9));return P}
+/* straighten the table using the item numbers (left) and the "IN" column (right) as guide points */
+function lgHomog(P){const A=[],b=[];for(const[x,y,X,Y]of P){A.push([x,y,1,0,0,0,-x*X,-y*X]);b.push(X);A.push([0,0,0,x,y,1,-x*Y,-y*Y]);b.push(Y)}
+  const N=Array.from({length:8},()=>Array(9).fill(0));for(let r=0;r<A.length;r++)for(let i=0;i<8;i++){for(let j=0;j<8;j++)N[i][j]+=A[r][i]*A[r][j];N[i][8]+=A[r][i]*b[r]}
+  for(let i=0;i<8;i++){let p=i;for(let r=i+1;r<8;r++)if(Math.abs(N[r][i])>Math.abs(N[p][i]))p=r;const tmp=N[i];N[i]=N[p];N[p]=tmp;if(Math.abs(N[i][i])<1e-12)return null;
+    for(let r=0;r<8;r++){if(r===i)continue;const f=N[r][i]/N[i][i];for(let c=i;c<9;c++)N[r][c]-=f*N[i][c]}}
+  return N.map((r,i)=>r[8]/r[i])}
+function lgWarp(cv,F){const w=cv.width,h=cv.height,S=cv.getContext("2d",{willReadFrequently:true}).getImageData(0,0,w,h).data,out=new ImageData(w,h),o=out.data,q=[0,0];
+  for(let y=0;y<h;y++){const row=F.row(y);for(let x=0;x<w;x++){F.at(row,x,q);const u=q[0],v=q[1];let g=255;
+    if(u>=0&&v>=0&&u<w-1&&v<h-1){const x0=u|0,y0=v|0,fx=u-x0,fy=v-y0,i=(y0*w+x0)*4,j=i+w*4;g=(S[i]*(1-fx)+S[i+4]*fx)*(1-fy)+(S[j]*(1-fx)+S[j+4]*fx)*fy}
+    const k=(y*w+x)*4;o[k]=o[k+1]=o[k+2]=g;o[k+3]=255}}
+  const c2=document.createElement("canvas");c2.width=w;c2.height=h;c2.getContext("2d").putImageData(out,0,0);return c2}
+function lgNoLines(cv,len){const w=cv.width,h=cv.height,ctx=cv.getContext("2d",{willReadFrequently:true}),id=ctx.getImageData(0,0,w,h),d=id.data,dark=new Uint8Array(w*h),kill=new Uint8Array(w*h);
+  for(let i=0;i<w*h;i++)dark[i]=d[i*4]<150?1:0;
+  for(let y=0;y<h;y++){let st=-1;for(let x=0;x<=w;x++){const on=x<w&&(dark[y*w+x]||(x+1<w&&dark[y*w+x+1]));if(on&&st<0)st=x;if(!on&&st>=0){if(x-st>=len*2)for(let k=st;k<x;k++)kill[y*w+k]=1;st=-1}}}
+  for(let x=0;x<w;x++){let st=-1;for(let y=0;y<=h;y++){const on=y<h&&(dark[y*w+x]||(y+1<h&&dark[(y+1)*w+x]));if(on&&st<0)st=y;if(!on&&st>=0){if(y-st>=len)for(let k=st;k<y;k++)kill[k*w+x]=1;st=-1}}}
+  for(let i=0;i<w*h;i++)if(kill[i]||(i%w>0&&kill[i-1])||(i%w<w-1&&kill[i+1])||kill[i-w]||kill[i+w]){d[i*4]=d[i*4+1]=d[i*4+2]=255}
+  ctx.putImageData(id,0,0);return cv}
+function lgCrop(cv,x,y,w,h){x=Math.max(0,Math.round(x));y=Math.max(0,Math.round(y));w=Math.min(cv.width-x,Math.round(w));h=Math.min(cv.height-y,Math.round(h));
+  const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(cv,x,y,w,h,0,0,w,h);return c}
+async function lgRect(cv,geo){const R=(geo.rows||[]).filter(r=>!r.part).sort((p,q)=>p.ay-q.ay);if(R.length<6)return null;
+  const med=a=>{a=a.slice().sort((p,q)=>p-q);return a[a.length>>1]},C={};for(const r of R)for(const [k,x,y] of r.pts)(C[k]=C[k]||[]).push([x,y,r.ay]);
+  const right=["case","sub","in"].filter(k=>C[k]&&C[k].length>=3);if(!right.length)return null;
+  const XC={};for(const k in C)XC[k]=med(C[k].map(p=>p[0]));const X0=XC.no,X1=XC.in!=null&&C.in.length>=3?XC.in:null;
+  // spread check: right-side points must cover the top and the bottom of the table
+  const rp=right.flatMap(k=>C[k]),ys=R.map(r=>r.ay);if(!C.no||C.no.length<3)return null;if(Math.max(...rp.map(p=>p[2]))-Math.min(...rp.map(p=>p[2]))<(ys[ys.length-1]-ys[0])*.5)return null;
+  // bendy page: each column is a smooth curve x(y) and each column's rows sit dy(y) above/below; fill between columns
+  const fit=pts=>{const n=pts.length,deg=n>=6?2:(n>=2?1:0),M=Array.from({length:deg+1},()=>Array(deg+2).fill(0)),y0=ys[0],sc=Math.max(1,ys[ys.length-1]-ys[0]);
+      for(const [t,v] of pts){const z=(t-y0)/sc,pw=[1,z,z*z].slice(0,deg+1);for(let i=0;i<=deg;i++){for(let j=0;j<=deg;j++)M[i][j]+=pw[i]*pw[j];M[i][deg+1]+=pw[i]*v}}
+      for(let i=0;i<=deg;i++){let p=i;for(let r=i+1;r<=deg;r++)if(Math.abs(M[r][i])>Math.abs(M[p][i]))p=r;const tmp=M[i];M[i]=M[p];M[p]=tmp;if(Math.abs(M[i][i])<1e-9)return t=>pts.reduce((s,q)=>s+q[1],0)/n;
+        for(let r=0;r<=deg;r++){if(r===i)continue;const f=M[r][i]/M[i][i];for(let c=i;c<=deg+1;c++)M[r][c]-=f*M[i][c]}}
+      const co=M.map((r,i)=>r[deg+1]/r[i]);return t=>{const z=(t-y0)/sc;return co[0]+(co[1]||0)*z+(co[2]||0)*z*z}};
+  const keys=Object.keys(C).filter(k=>C[k].length>=3).sort((a,b)=>XC[a]-XC[b]);if(keys.length<3)return null;
+  const L=keys.map(k=>({X:XC[k],fx:fit(C[k].map(p=>[p[2],p[0]])),fd:fit(C[k].map(p=>[p[2],p[1]-p[2]]))}));
+  const F={row:Y=>L.map(c=>[c.X,c.fx(Y),Y+c.fd(Y)]),at:(row,X,q)=>{let i=0;while(i<row.length-2&&X>row[i+1][0])i++;const a=row[i],b=row[i+1],t=(X-a[0])/(b[0]-a[0]);q[0]=a[1]+(b[1]-a[1])*t;q[1]=a[2]+(b[2]-a[2])*t}};
+  const fl=lgWarp(cv,F);if(window.__lgDebug)window.__lgDebug.push(fl.toDataURL("image/jpeg",.8));
+  const gaps=ys.slice(1).map((y,i)=>y-ys[i]).filter(g=>g>4),rh=med(gaps.length?gaps:[40]),top=ys[0]-rh*1.6,bot=ys[ys.length-1]+rh*1.6;const fl2=lgNoLines(lgCrop(fl,0,0,fl.width,fl.height),Math.round(rh*1.5));if(window.__lgDebug)window.__lgDebug.push(fl2.toDataURL("image/jpeg",.8));
+  // column edges: measured where possible, else the sheet's usual proportions (number column → IN column)
+  const D=(X1!=null?X1:(XC.case!=null?X0+(XC.case-X0)/.58:X0+1000))-X0,at=f=>X0+f*D;
+  const cx={desc:XC.desc!=null?XC.desc:at(.275),case:XC.case!=null?XC.case:at(.58),sub:XC.sub!=null?XC.sub:at(.79),in:X1!=null?X1:at(1)};
+  const cols={no:[X0-rh*.6,(XC.act!=null?XC.act:at(.1))-rh*.15],desc:[cx.desc-rh*.5,cx.case-rh*.3],cs:[cx.case-rh*.5,cx.sub-rh*.3],sub:[cx.sub-rh*.6,cx.in-rh*.3],un:[cx.in-rh*.5,cx.in+rh*3]},words={};
+  for(const k in cols){const [x,x2]=cols[k],c=lgCrop(k==='cs'||k==='sub'||k==='un'?fl2:fl,x,top,x2-x,bot-top);await lgW.setParameters({tessedit_pageseg_mode:"6"});
+    const r=await lgW.recognize(c,{},{tsv:true});words[k]=[];
+    for(const ln of (r.data.tsv||"").split("\n")){const q=ln.split("\t");if(q.length<12||q[0]!=="5")continue;const t=q.slice(11).join(" ").trim();if(!t)continue;words[k].push({t,x:+q[6]+x,cy:+q[7]+(+q[9])/2+Math.max(0,top),h:+q[9]})}}
+  if(window.__lgDebug)window.__lgDebugW={words,cols,rh,ys};
+  // rows: the guide rows, plus any item number the number column found that isn't on a guide row
+  const rows=R.map(r=>({no:r.no,y:r.ay}));
+  for(const w of words.no){const m=w.t.replace(/\$/g,"5").replace(/[^0-9S\/ ]/g,"").match(/([0-9S](?: ?[0-9S]){4}) ?\/? ?([0-9]{3})/);if(!m)continue;const no=m[1].replace(/ /g,"").replace(/S/g,"5")+"/"+m[2];
+    const near=rows.find(r=>Math.abs(r.y-w.cy)<rh*.5);if(!near)rows.push({no,y:w.cy});else if(/\?/.test(near.no))near.no=no}
+  rows.sort((p,q)=>p.y-q.y);
+  const pick=(k,y)=>words[k].filter(w=>Math.abs(w.cy-y)<rh*.48).sort((p,q)=>p.x-q.x);
+  return rows.map(r=>{const d=pick("desc",r.y).map(w=>w.t.replace(/^[|\[\]{}()_“”"'`~:;,!‘’]+|[|\[\]{}_“”"'`~:;,!‘’]+$/g,"")).filter(t=>t&&/[A-Za-z0-9]/.test(t)).join(" ").toUpperCase().replace(/\s+/g," ").trim();
+    let c=null,sub=null;for(const w of pick("cs",r.y)){const u=lgUnit(w.t);if(u==="CSE"||u==="SLV"||u==="BOX"){c=u;break}}
+    for(const w of pick("sub",r.y)){const u=lgUnit(w.t);if(u==="INR"||u==="SLV"||u==="BOX"){sub=u;break}}
+    return{no:r.no,cy:r.y,name:d,c:c||"CSE",s:sub,cf:!!c,sf:!!sub,colRead:true}})}
 function lgLib(){return new Promise((res,rej)=>{if(window.Tesseract)return res();const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";sc.onload=()=>res();sc.onerror=()=>{sc.remove();rej(new Error("lib"))};document.head.appendChild(sc)})}
 async function lgImg(f){let b;try{b=await createImageBitmap(f,{imageOrientation:"from-image"})}catch(e){b=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error("img"));im.src=URL.createObjectURL(f)})}
   const w=b.width,h=b.height,k=Math.min(1.5,2000/Math.min(w,h)),cv=document.createElement("canvas");cv.width=Math.round(w*k);cv.height=Math.round(h*k);
@@ -1477,7 +1539,12 @@ const lgOvOff=()=>{const o=document.getElementById("lgov");if(o)o.remove()};
 async function lgScan(files){files=[...files];if(!files.length)return;if(!LGD)LGD=lgNew();let added=0,found=0;
   try{lgOv("Getting the reader ready. The first time can take a minute.",0);await lgLib();
     if(!lgW)lgW=await Tesseract.createWorker("eng",1,{logger:m=>{if(m.status==="recognizing text")lgOv(lgMsg,(lgPass+m.progress)/2)}});
-    for(let i=0;i<files.length;i++){lgMsg="Page "+(i+1)+" of "+files.length;lgPass=0;lgOv(lgMsg,0);const cv=await lgImg(files[i]);await lgW.setParameters({tessedit_pageseg_mode:"4"});const r1=await lgW.recognize(cv,{},{text:true,tsv:true});lgPass=1;await lgW.setParameters({tessedit_pageseg_mode:"11"});const r2=await lgW.recognize(cv,{},{text:true,tsv:true});const P=lgCombine(r1.data.text,[r1.data.tsv,r2.data.tsv]);found+=P.items.length;if(!P.items.length)continue;
+    for(let i=0;i<files.length;i++){lgMsg="Page "+(i+1)+" of "+files.length;lgPass=0;lgOv(lgMsg,0);const cv=await lgImg(files[i]);await lgW.setParameters({tessedit_pageseg_mode:"4"});const r1=await lgW.recognize(cv,{},{text:true,tsv:true});lgPass=1;await lgW.setParameters({tessedit_pageseg_mode:"11"});const r2=await lgW.recognize(cv,{},{text:true,tsv:true});const P=lgCombine(r1.data.text,[r1.data.tsv,r2.data.tsv]);
+      try{const geo={};lgWords(r2.data.tsv||"",geo);lgMsg="Page "+(i+1)+" of "+files.length+" · straightening";lgPass=1;lgOv(lgMsg,.9);const RR=await lgRect(cv,geo);
+        if(RR)for(const x of RR){const o=P.items.find(q=>q.no===x.no);
+          if(o){if(lgNameScore(x.name)>=8&&lgNameScore(x.name)>=lgNameScore(o.name)-6)o.name=x.name;if(x.cf)o.c=x.c;if(x.sf){o.s=x.s;o.dash=false}}
+          else if(/^\d{5}\/\d{3}$/.test(x.no))P.items.push(x)}
+        P.items.sort((p,q)=>(p.cy??1e9)-(q.cy??1e9))}catch(err){}found+=P.items.length;if(!P.items.length)continue;
       if(P.date&&!LGD.items.length&&!LGD.editId)LGD.date=P.date;if(P.store)LGD.store=P.store;LGD.pages++;
       for(const x of P.items){if(LGD.items.some(y=>y.no===x.no))continue;const c=LGCAT[x.no]&&LGCAT[x.no].f?LGCAT[x.no]:null;
         const it={no:x.no,name:c?c.name:(lgNameScore(x.name)>=8?x.name:"? Unreadable – fix name"),loc:P.loc||(c&&c.loc)||("Page "+LGD.pages),u:c?Object.assign({},c.u):{c:x.c,s:x.s||(x.dash?null:"INR"),n:"IN"}};LGD.items.push(it);added++}}

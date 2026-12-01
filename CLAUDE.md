@@ -82,6 +82,13 @@ re-asking. Keep it up to date whenever a decision or feature changes.
 - **Owner's rule (1 Dec): no filtering.** Everything read off the paper must appear in the app — never drop an item
   as a "duplicate" or "misread" (a de-dupe step once removed the real CUP HOT-0.4L). Only the same item number is
   merged; a half-read number (`50456/???`) is folded into the full one only if exactly one matches, otherwise shown as is.
+- **Straightening + column reading (1 Dec, `lgRect`):** after the two readings, guide points per row (item number,
+  "Active", description start, case unit, sub unit, "IN") give each column as a smooth curve; the photo is re-drawn
+  flat with a mesh warp (`lgWarp`, handles bent pages), table lines are erased for the unit columns (`lgNoLines`),
+  then each column is read on its own (page mode 6). Column names replace weaker names; units only replace when a
+  unit word was actually read. Owner chose "improve the free reader" over Claude/AI reading.
+  On the compressed test photos: clean 32/33, names 27, units 23; written 33/33, names 31, units 23.
+  Real phone photos are ~2× sharper — ask the owner for full-size files (Share → Save to Files → attach) to tune.
 - Sub unit: if a row reaches "IN" with no INR/SLV seen → none; if unknown → INR (most rows have INR).
 - Test harness idea: score against the true contents of page 1 (33 items) — see the conversation of 30 Nov.
   On the owner's clean photo (sent compressed, 1512 px wide): 29–33/33 items, ~26–31 names, ~2/3 units right.
