@@ -92,6 +92,8 @@ re-asking. Keep it up to date whenever a decision or feature changes.
   Table numbers are trusted, except when both rough readings agree on a number 1–2 characters off (then that wins).
   Rough-reading leftovers that are only misreads of a table row are dropped (no real row is ever dropped).
   Results on the owner's photos: clean 33/33 items, 32 names, 31/33 units; written-on 33/33, 29 names, 26 units.
+  An item the table missed (no row) is placed next to the table row nearest it on the photo, not at the end
+  (owner saw LID-HOT CUP at the bottom, 1 Dec).
   If no table is found, the older paths below are used.
 - **Straightening + column reading (1 Dec, `lgRect`):** after the two readings, guide points per row (item number,
   "Active", description start, case unit, sub unit, "IN") give each column as a smooth curve; the photo is re-drawn

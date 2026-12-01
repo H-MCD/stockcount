@@ -1641,6 +1641,9 @@ async function lgScan(files){files=[...files];if(!files.length)return;if(!LGD)LG
           for(const x of P.items.filter(q=>q.row==null&&!/\?/.test(q.no)&&(q.n||1)>=2)){const t=P.items.find(q=>q.row!=null&&dif(q.no,x.no)<=2&&q.no!==x.no&&(q.n||1)<2);
             if(t){t.no=x.no;x.gone=1}}   // the rough readings agreed on a number the table misread: trust them
           P.items=P.items.filter(x=>!x.gone&&(x.row!=null||!P.items.some(t=>t.row!=null&&(dif(t.no,x.no)<=2||(/\?/.test(x.no)&&t.no.startsWith(x.no.slice(0,6)))))))}
+        // an item the table didn't read (no row) goes next to the table row it sits beside on the photo, not to the end
+        const ref=P.items.filter(q=>q.row!=null&&q.cy!=null);
+        if(ref.length)for(const x of P.items.filter(q=>q.row==null&&q.cy!=null)){let b=ref[0];for(const q of ref)if(Math.abs(q.cy-x.cy)<Math.abs(b.cy-x.cy))b=q;x.row=b.row+(x.cy>=b.cy?.5:-.5);x.rowEst=1}
         P.items.sort((p,q)=>(p.row??1e9)-(q.row??1e9)||(p.cy??1e9)-(q.cy??1e9))}
       if(!TB)try{const geo={};lgWords(r2.data.tsv||"",geo);lgMsg="Page "+(i+1)+" of "+files.length+" · straightening";lgPass=1;lgOv(lgMsg,.9);const RR=await lgRect(cv,geo);
         if(RR)for(const x of RR){const o=P.items.find(q=>q.no===x.no);
