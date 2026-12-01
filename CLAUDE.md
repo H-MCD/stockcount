@@ -89,10 +89,6 @@ re-asking. Keep it up to date whenever a decision or feature changes.
   unit word was actually read. Owner chose "improve the free reader" over Claude/AI reading.
   On the compressed test photos: clean 32/33, names 27, units 23; written 33/33, names 31, units 23.
   Real phone photos are ~2× sharper — ask the owner for full-size files (Share → Save to Files → attach) to tune.
-- **Name fixer (1 Dec):** `LGWORDS` = built-in list of stock words + words from names the owner fixed. `lgFixName`
-  glues stray letters back ("C UP-PORRIDGE" → "CUP-PORRIDGE") and swaps near-miss words for list words (by
-  letters different: 1 for ≤4 letters, 2 for ≤6, 3 longer; no ties). `lgNameScore` favours names made of list words, so
-  the best of the readings wins. Add new words to `LGWORDS` when other sheet pages show new ones.
 - Sub unit: if a row reaches "IN" with no INR/SLV seen → none; if unknown → INR (most rows have INR).
 - Test harness idea: score against the true contents of page 1 (33 items) — see the conversation of 30 Nov.
   On the owner's clean photo (sent compressed, 1512 px wide): 29–33/33 items, ~26–31 names, ~2/3 units right.
