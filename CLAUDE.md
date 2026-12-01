@@ -78,7 +78,10 @@ re-asking. Keep it up to date whenever a decision or feature changes.
 - Rows are **traced word by word** from the item number to the right (`lgWords`), so each row can follow a tilted /
   curved photo (perspective makes bottom rows slope much more than top rows). Half-read numbers are recovered
   (`647/176` → `50647/176`, `50456/` + the full number from the other reading). `lgCombine` merges the two readings +
-  the plain text, drops misread duplicate numbers (same row, or 1–2 digits off), sorts by page position.
+  the plain text and sorts by page position.
+- **Owner's rule (1 Dec): no filtering.** Everything read off the paper must appear in the app — never drop an item
+  as a "duplicate" or "misread" (a de-dupe step once removed the real CUP HOT-0.4L). Only the same item number is
+  merged; a half-read number (`50456/???`) is folded into the full one only if exactly one matches, otherwise shown as is.
 - Sub unit: if a row reaches "IN" with no INR/SLV seen → none; if unknown → INR (most rows have INR).
 - Test harness idea: score against the true contents of page 1 (33 items) — see the conversation of 30 Nov.
   On the owner's clean photo (sent compressed, 1512 px wide): 29–33/33 items, ~26–31 names, ~2/3 units right.

@@ -1463,14 +1463,9 @@ function lgWords(tsv){const W=[];for(const ln of tsv.split("\n")){const c=ln.spl
 function lgCombine(text,tsvs){const P=lgParse(text||""),all=[];for(const t of tsvs)for(const x of lgWords(t||""))lgMerge(all,x);for(const x of P.items)lgMerge(all,x);
   for(const x of all.filter(q=>/\?\?\?$/.test(q.no))){const pre=x.no.slice(0,6),c=all.filter(q=>q!==x&&q.no.startsWith(pre)&&!/\?/.test(q.no));
     if(c.length===1){const o=c[0];if(o.cy==null)o.cy=x.cy;o.dash=o.dash||x.dash;if(lgNameScore(x.name)>lgNameScore(o.name)+2)o.name=x.name;if(!o.s&&x.s)o.s=x.s}}
-  let L=all.filter(x=>/^\d{5}\/\d{3}$/.test(x.no)).sort((p,q)=>(p.cy??1e9)-(q.cy??1e9));
-  // misread numbers: two numbers on the same row, or a number 1-2 digits off another one -> keep the better-supported one
-  const ys=L.filter(x=>x.cy!=null).map(x=>x.cy),gaps=ys.slice(1).map((y,i)=>y-ys[i]).filter(g=>g>2).sort((p,q)=>p-q),gap=gaps.length?gaps[gaps.length>>1]:40;
-  const diff=(a,b)=>{let d=0;for(let i=0;i<a.length;i++)if(a[i]!==b[i])d++;return d};
-  const drop=new Set();for(const x of L)for(const y of L){if(x===y||drop.has(x)||drop.has(y))continue;
-    const dd=diff(x.no,y.no),same=x.cy!=null&&y.cy!=null?Math.abs(x.cy-y.cy)<gap*.45&&dd<=3:dd<=2&&Math.min(x.n||1,y.n||1)===1;
-    if(same){const lose=(x.n||1)!==(y.n||1)?((x.n||1)<(y.n||1)?x:y):(x.cy==null?x:(y.cy==null?y:(lgNameScore(x.name)<lgNameScore(y.name)?x:y)));drop.add(lose)}}
-  P.items=L.filter(x=>!drop.has(x));return P}
+  // keep everything that was read off the page; only rows whose half-read number matched a full one are folded in
+  const done=new Set();for(const x of all.filter(q=>/\?\?\?$/.test(q.no))){const c=all.filter(q=>q!==x&&q.no.startsWith(x.no.slice(0,6))&&!/\?/.test(q.no));if(c.length===1)done.add(x)}
+  P.items=all.filter(x=>!done.has(x)).sort((p,q)=>(p.cy??1e9)-(q.cy??1e9));return P}
 function lgLib(){return new Promise((res,rej)=>{if(window.Tesseract)return res();const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";sc.onload=()=>res();sc.onerror=()=>{sc.remove();rej(new Error("lib"))};document.head.appendChild(sc)})}
 async function lgImg(f){let b;try{b=await createImageBitmap(f,{imageOrientation:"from-image"})}catch(e){b=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error("img"));im.src=URL.createObjectURL(f)})}
   const w=b.width,h=b.height,k=Math.min(1.5,2000/Math.min(w,h)),cv=document.createElement("canvas");cv.width=Math.round(w*k);cv.height=Math.round(h*k);
