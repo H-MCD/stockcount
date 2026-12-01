@@ -561,6 +561,24 @@ input::placeholder{color:var(--mute);opacity:.8}
 :root:not(.stk) #roS{background:var(--brand);color:#fff;border-color:transparent;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 :root:not(.stk) #roC{background:var(--card);color:var(--ink);border-color:var(--line);box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .rrip{position:fixed;z-index:48;border-radius:50%;pointer-events:none}
+/* ===== Large counts ===== */
+.v-len,.v-len *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
+.v-len input:focus{-webkit-user-select:text!important;user-select:text!important}
+.lgi{padding:14px 16px!important;margin-bottom:12px}
+.lgi .rh{font-size:16px;margin-bottom:10px;gap:10px}
+.lgi .lgno{margin-left:auto;font-size:11.5px;white-space:nowrap}
+.lgi.got .num{background:var(--brand);color:#fff;border-color:var(--brand)}
+.stk .lgi.got .num{background:#1f1d1a;color:#f6f0e4}
+.lgbar{display:flex;gap:10px;margin:10px 0 2px}.lgbar button{flex:1;height:46px;padding:0 10px}
+.lgfx{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px;align-items:center}
+.lgfx input[type=text]{grid-column:1/-1;margin:0}
+.lgfx .mono{grid-column:1/-1;margin-top:-2px}
+.lgfx select{margin:0;padding:10px 6px;font-size:15px}
+.lgdel{font-size:18px;padding:6px 8px}
+.lgpb{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:14px}.lgpb i{display:block;height:100%;width:0;background:var(--brand);transition:width .2s}
+.lgscan{margin:8px 0 4px}
+.list .it.swi{background:var(--card)!important}
+.lgdisc{display:block;margin:-4px auto 12px;color:var(--mute);font-size:14px;text-decoration:underline;padding:6px}
 </style>
 </head>
 <body>
@@ -592,7 +610,7 @@ function defaults(){
 }
 function load(k,fb){try{const v=JSON.parse(localStorage.getItem(k));if(Array.isArray(v))return v}catch(e){}return fb}
 function save(){try{if(typeof syTouch==="function")syTouch()}catch(e){}try{localStorage.setItem("sc.rows",JSON.stringify(rows));localStorage.setItem("sc.sessions",JSON.stringify(sessions))}catch(e){}}
-let rows=load("sc.rows",null)||defaults(), sessions=load("sc.sessions",[]);
+let rows=load("sc.rows",null)||defaults(), sessions=load("sc.sessions",[]), LGS=load("sc.lg",[]);
 rows.forEach(r=>{if(r.name==="HM - Book"&&r.mult===1)r.mult=150;if(!r.off){r.off=(r.noInner||r.name==="HM - Toys"||r.name==="HM - Book"||r.name==="BUNS-BIG MAC BB")?["i"]:[]}});
 rows.forEach(r=>{if(/^buns\b/i.test(r.name)){r.lbl=r.lbl||{};const d={b:"Trays",i:"Sleeves",n:"Individual"};for(const k in d)if(!r.lbl[k])r.lbl[k]=d[k]}});
 save();
@@ -629,11 +647,12 @@ function modal(title,{input=false,ok="OK",msg="",no="Cancel"}={}){return new Pro
 function go(v,a){const prev=view;if(v==="home"&&editId)clearDraft();view=v;arg=a||null;qry="";mq="";render();window.scrollTo(0,0);if(v==="home"&&MORPH_VIEWS.includes(prev)&&motionOn())morphClose(prev)}
 
 function render(){
-  let h="";document.documentElement.classList.toggle("v-enter",view==="enter");if(view==="enter"){fitVV();requestAnimationFrame(()=>fitRows());setTimeout(fitRows,120);setTimeout(fitRows,450);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(view==="enter")fitRows()});watchFit()}
+  let h="";document.documentElement.classList.toggle("v-enter",view==="enter");document.documentElement.classList.toggle("v-len",view==="lenter");if(view==="enter"){fitVV();requestAnimationFrame(()=>fitRows());setTimeout(fitRows,120);setTimeout(fitRows,450);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(view==="enter")fitRows()});watchFit()}
   if(view==="home"){
     h=`${homeHero()}<div style="display:grid;gap:14px">
     
     <button class="card home holo" data-go="history"><span class="b">${svg("check",24)}</span><span>Previous Counts<small>${sessions.length} saved</small></span><span class="arr">→</span></button>
+    <button class="card home holo" data-go="large"><span class="b">${svg("box",24)}</span><span>Large Counts<small>Scan a count sheet · ${LGS.length} saved</small></span><span class="arr">→</span></button>
     <button class="card home holo" data-go="manage"><span class="b">${svg("list",24)}</span><span>Manage Rows<small>${rows.filter(r=>r.active).length} of ${rows.length} rows active</small></span><span class="arr">→</span></button>
     <button class="card home holo" data-go="settings"><span class="b">${svg("sliders",24)}</span><span>Settings<small>Face ID lock, colour &amp; font</small></span><span class="arr">→</span></button></div>`;
   }else if(view==="enter"){
@@ -676,12 +695,14 @@ function render(){
       h+=rs.length?`<div class="list" data-sec="${s}">${rs.map((r,i)=>`<div class="it mr" data-toggle="${r.id}" style="cursor:pointer"><div class="line"><span class="grip" data-grip="${r.id}" aria-label="Drag to reorder">⠿</span><span class="mono">${String(i+1).padStart(2,"0")}</span><span class="${r.active?"":"off"}">${esc(r.name)}</span><span class="chk" style="${r.active?"":"visibility:hidden"}">✓</span><button data-cfg="${r.id}" aria-label="Fields" style="font-size:18px">⚙</button><button data-del="${r.id}" aria-label="Delete" style="font-size:18px">🗑</button></div>${openRow===r.id?`<div class="flds">${[["b","Boxes"],["i","Inners"],["n","Individuals"]].map(([k,l])=>`<div class="fe"><button class="chip ${has(r,k)?"on":""}" data-fld="${r.id}|${k}">${has(r,k)?"✓ On":"Off"}</button><input type="text" class="fl" data-lbl="${r.id}|${k}" value="${esc(L(r,k))}" placeholder="${l}" maxlength="24"></div>`).join("")}<div class="fe"><span class="mute" style="flex:none;min-width:64px;font-size:14px">Units per box</span><input type="text" inputmode="decimal" class="fl" data-mult="${r.id}" value="${r.mult||1}" placeholder="1"></div><div class="mute" style="font-size:12px">Boxes are multiplied by this. Use 1 to turn multiplying off.</div></div>`:""}</div>`).join("")}</div>`:`<p class="mute">No rows yet.</p>`;
     }
   }
+  if(view==="large"||view==="lenter"||view==="ldetail")h=lgRender();
   app.innerHTML=h;
   parallax();
   if(view!==lastView){lastView=view;app.classList.remove("anim");void app.offsetWidth;app.classList.add("anim");clearTimeout(window._animT);window._animT=setTimeout(()=>app.classList.remove("anim"),1100)}
   holoInit();
   if(view==="enter"){updTabs();applyFilter();saveDraft();moveInd()}
   if(view==="manage"&&mq)applyMq();
+  if(view==="lenter")lgFilter();
   radHide();if(view==="enter"){requestAnimationFrame(radTA);setTimeout(radTA,500)}else app.classList.remove("nosc");
 }
 
@@ -1355,7 +1376,7 @@ function radPick(el){const p=radPos(el),col=getComputedStyle(el).backgroundColor
     d.animate([{transform:"translate(-50%,-50%) scale(0)",opacity:.5},{transform:"translate(-50%,-50%) scale(1)",opacity:0}],{duration:600,easing:"cubic-bezier(.2,.7,.3,1)"}).onfinish=()=>d.remove()}
   if(navigator.vibrate)navigator.vibrate(el===roS?[10,40,18]:20);setTimeout(()=>el.click(),motionOn()?220:0)}
 document.addEventListener("pointerdown",e=>{
-  if(radOpen||view!=="enter"||document.getElementById("lockscr")||document.querySelector(".ov,.crw")||(e.pointerType==="mouse"&&e.button!==0))return;
+  if(radOpen||(view!=="enter"&&!(view==="lenter"&&!lgFix))||document.getElementById("lockscr")||document.querySelector(".ov,.crw")||(e.pointerType==="mouse"&&e.button!==0))return;
   if(e.target.closest&&e.target.closest("button,select,textarea,a,input[type=date],#q"))return;
   if(lp)clearTimeout(lp.t);const x=e.clientX,y=e.clientY;lp={x,y,t:setTimeout(()=>{if(!lp)return;lpTime=Date.now();radShow(lp.x,lp.y,true);lp=null},450)}});
 document.addEventListener("pointermove",e=>{
@@ -1368,8 +1389,335 @@ rad.addEventListener("click",e=>{if(e.target.closest(".ro")){radHide();return}if
 document.addEventListener("click",e=>{const h=e.target.closest&&e.target.closest(".lh2");if(h){const r=h.getBoundingClientRect();lpTime=Date.now();radShow(r.left+r.width/2,r.top,false)}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&radOpen)radHide()});
 const selOk=t=>t&&t.tagName==="INPUT"&&t===document.activeElement;
-document.addEventListener("selectstart",e=>{if(view==="enter"&&!selOk(e.target))e.preventDefault()});
-document.addEventListener("contextmenu",e=>{if(view==="enter")e.preventDefault()});
+document.addEventListener("selectstart",e=>{if((view==="enter"||view==="lenter")&&!selOk(e.target))e.preventDefault()});
+document.addEventListener("contextmenu",e=>{if(view==="enter"||view==="lenter")e.preventDefault()});
+/* ===== Large counts: scan a printed count sheet (printed text only) ===== */
+const LGU={c:["CSE","SLV","BOX","BAG","TRAY"],s:["INR","SLV","BOX"],n:["IN"]};
+let LGCAT={};try{LGCAT=JSON.parse(localStorage.getItem("sc.lgcat")||"{}")||{}}catch(e){}
+let LGD=null;try{LGD=JSON.parse(localStorage.getItem("sc.lgdraft")||"null")}catch(e){}
+let lgFix=false,lgQ="",lgW=null,lgMsg="",lgPass=0;
+function lgSaveAll(){try{localStorage.setItem("sc.lg",JSON.stringify(LGS));localStorage.setItem("sc.lgcat",JSON.stringify(LGCAT));if(LGD)localStorage.setItem("sc.lgdraft",JSON.stringify(LGD));else localStorage.removeItem("sc.lgdraft")}catch(e){}}
+const lgNew=()=>({date:today(),store:"",items:[],v:{},pages:0});
+const lgKeys=it=>["c","s","n"].filter(k=>it.u&&it.u[k]);
+const lgVals=(d,it)=>(d.v?d.v[it.no]:it.v)||{};
+const lgCounted=d=>d.items.filter(it=>lgKeys(it).some(k=>lgVals(d,it)[k])).length;
+const lgHasVals=d=>!!d&&lgCounted(d)>0;
+const lgCat=it=>{if(!/^ADD-/.test(it.no))LGCAT[it.no]={name:it.name,loc:it.loc,u:Object.assign({},it.u),f:1}};
+const lgT=w=>w.replace(/[^A-Za-z0-9]/g,"").toUpperCase();
+function lgUnit(w){const t=lgT(w);if(!t)return null;
+  if((/^(CSE|ESE|GSE|OSE|CASE)/.test(t)&&t.length<=5)||/^(CE|CS|CEA|CSA|CSF|CSB|CBE|CSL)$/.test(t))return"CSE";
+  if(/^(SLV|SLY|SIV|5LV|SW|SLVY|STV|SUV|SV|SIY|SLW)$/.test(t))return"SLV";
+  if(/^(BOX|B0X|8OX|BOK)$/.test(t))return"BOX";
+  if((/^(INR|1NR|LNR|INK|IRR|IRE|INF)/.test(t)&&t.length<=6)||/^(NR|IMR|INB|LMR|IHR)$/.test(t))return"INR";
+  if(/^(IN|1N|LN)$/.test(t))return"IN";if(t.length<=5){if(/INR|1NR|LNR/.test(t))return"INR";if(/SLV|SWV|SLY/.test(t))return"SLV";if(/CSE/.test(t))return"CSE";if(/BOX/.test(t))return"BOX"}return null}
+function lgRow(rest){const am=rest.match(/\bA[a-z]{3,6}\b/);if(am&&am.index<8)rest=rest.slice(am.index+am[0].length);
+  const toks=rest.split(/\s+/).map(w=>w.replace(/^[|\[\]{}()_“”"'`~:;,]+|[|\[\]{}_“”"'`~:;,]+$/g,"")).filter(Boolean);
+  const desc=[];let i=0;
+  for(;i<toks.length;i++){const w=toks[i],u=lgUnit(w);if(desc.length&&(u==="CSE"||u==="SLV"||u==="BOX")&&!(u!=="CSE"&&lgUnit(toks[i+1]||"")==="CSE"))break;
+    if(!/^[A-Z0-9.][A-Z0-9.\-\/&+'%]*$/.test(w)){if(desc.length)break;continue}desc.push(w)}
+  for(let q=desc.length-1;q>=0;q--)if(/^[A-Z]{1,2}\.$/.test(desc[q]))desc.splice(q,1);
+  while(desc.length>1&&lgUnit(desc[desc.length-1])==="IN")desc.pop();
+  if(desc.length>2&&lgUnit(desc[desc.length-1])==="INR"&&/^[A-Z]{1,3}$/.test(desc[desc.length-2]))desc.length-=2;
+  if(desc.every(w=>lgUnit(w)))desc.length=0;
+  let c=null,sub=null;
+  for(const w of toks.slice(i)){const u=lgUnit(w);if(!c&&(u==="CSE"||u==="SLV"||u==="BOX")){c=u;continue}if(!sub&&(u==="INR"||(c&&u==="SLV"&&c!=="SLV")||(c&&u==="BOX"&&c!=="BOX")))sub=u}
+  return{name:desc.join(" ").trim(),c:c||"CSE",s:sub}}
+const lgNameScore=n=>{if(!n||/^[\d\/ .,-]+$/.test(n)||/^(SRLW|ACTIVE)$/i.test(n))return 0;const t=n.split(' ');let sc=/[A-Z]{3}/.test(n)?20:0;for(const w of t)sc+=/[A-Z]{2}/.test(w)&&w.length>=3?w.length+2:-3;return Math.max(sc,1)};
+function lgMerge(list,it){const o=list.find(x=>x.no===it.no);if(!o){list.push(Object.assign({n:1},it));return}o.n++;if(o.cy==null&&it.cy!=null)o.cy=it.cy;o.dash=o.dash||it.dash;
+  if(lgNameScore(it.name)>lgNameScore(o.name)+2)o.name=it.name;if(!o.s&&it.s)o.s=it.s;if(o.c==="CSE"&&it.c!=="CSE"&&it.name===o.name)o.c=it.c}
+function lgParse(text){const lines=text.split(/\n/).map(l=>l.trim()).filter(Boolean),out={items:[],date:null,store:null,loc:null};
+  const dm=text.match(/(\d{2})\/(\d{2})\/(\d{2,4})\s*,?\s*(Mon|Tue|Wed|Thu|Fri|Sat|Sun)/i);if(dm){let y=dm[3];if(y.length===2)y="20"+y;out.date=y+"-"+dm[2]+"-"+dm[1]}
+  const sm=text.match(/Store\s*:?\s*(\d{4})/i);if(sm)out.store=sm[1];
+  const hi=lines.findIndex(l=>/Item\s*no|Descrip|Case\s*Unit/i.test(l));
+  if(hi>0)for(let i=hi-1;i>=Math.max(0,hi-3);i--){const l=lines[i].replace(/[^A-Za-z &\-]/g," ").replace(/\s+/g," ").trim();
+    if(l.length>=3&&l.length<=30&&!/\b(inventory|dynamic|location|list|mon|tue|wed|thu|fri|sat|sun|dublin|page|store|time)\b/i.test(l)){out.loc=l.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());break}}
+  for(const raw of lines){const L=raw.replace(/\$/g,"5");const m=L.match(/([0-9S](?: ?[0-9S]){4})\s*[\/,|\]]?\s*([0-9]{3})(?![0-9])/);if(!m)continue;
+    const r=lgRow(L.slice(m.index+m[0].length));lgMerge(out.items,Object.assign({no:m[1].replace(/ /g,"").replace(/S/g,"5")+"/"+m[2]},r))}
+  return out}
+/* rebuild rows from word positions, so layout mistakes don't drop items */
+function lgWords(tsv,geo){const W=[];for(const ln of tsv.split("\n")){const c=ln.split("\t");if(c.length<12||c[0]!=="5")continue;const t=c.slice(11).join(" ").trim();if(!t)continue;
+    const x=+c[6],y=+c[7],w=+c[8],h=+c[9];W.push({t,x,cy:y+h/2,r:x+w,h,cf:+c[10]})}
+  const A=[],used=new Set(),near=w=>W.filter(v=>v!==w&&v.x>w.x&&v.x-w.r<w.h*2&&Math.abs(v.cy-w.cy)<w.h*.6).sort((p,q)=>p.x-q.x)[0];
+  for(const w of W){const t=w.t.replace(/\$/g,"5").replace(/^[^0-9S]+/,"");if(!/^[0-9S]/.test(t))continue;let m=t.match(/^([0-9S]{5})[\/,|\]]?([0-9]{3})(?![0-9])/),r=w.r,part=false;
+    if(!m){const nx=near(w);if(nx){const j=(t+" "+nx.t.replace(/\$/g,"5")).match(/^([0-9S](?: ?[0-9S]){4}) ?[\/,|\]]? ?([0-9]{3})(?![0-9])/);if(j&&j[0].length>t.length){m=[0,j[1].replace(/ /g,""),j[2]];r=nx.r;used.add(nx)}}}
+    if(!m){const q=t.match(/^([0-9]{3,4})[\/,|\]]([0-9]{3})(?![0-9])/);if(q){m=[0,(q[1].length===3?"50":"5")+q[1],q[2]];part=true}}
+    if(!m){const q=t.match(/^([0-9]{5})[\/,|\]]?$/);if(q){m=[0,q[1],"???"];part=true}}
+    if(m)A.push({no:m[1].replace(/S/g,"5")+"/"+m[2],x:w.x,cy:w.cy,r:part&&m[2]==="???"?w.r+w.h*2.2:r,h:w.h,w,part})}
+  const full=A.filter(a=>!a.part);if(!full.length)return[];
+  const hs=full.map(a=>a.h).sort((p,q)=>p-q),hm=hs[hs.length>>1];
+  const fit=(P,key)=>{const n=P.length,my=P.reduce((s,a)=>s+a.cy,0)/n,mv=P.reduce((s,a)=>s+a[key],0)/n;let num=0,den=0;for(const a of P){num+=(a.cy-my)*(a[key]-mv);den+=(a.cy-my)**2}const sl=den?num/den:0;return[sl,mv-sl*my]};
+  const [ar,br]=full.length>=3?fit(full,"r"):[0,full[0].r];
+  let rows=A.filter(a=>!a.part||Math.abs(a.r-(ar*a.cy+br))<hm*2).sort((p,q)=>p.cy-q.cy);
+  rows=rows.filter((a,i)=>{const b=rows.find((o,j)=>j!==i&&Math.abs(o.cy-a.cy)<hm*.5);return!b||(a.part!==b.part?!a.part:rows.indexOf(b)>i)});
+  const k=full.length>=3?-fit(full,"x")[0]:0;
+  // trace each row left to right, word by word, so the line can bend with a tilted or curved photo
+  const anc=new Set(rows.map(a=>a.w)),free=W.filter(v=>!anc.has(v)&&!used.has(v)),claimed=new Set();let sl=k;
+  for(const a of rows){a.ws=[];let cx=a.r,s0=sl,ls=null;
+    for(;;){let best=null,bd=1e9;
+      for(const v of free){if(claimed.has(v)||v.x<cx-hm*.5||v.x>cx+hm*14)continue;const d=Math.abs(v.cy-(a.cy+s0*(v.x-a.x)));if(d<Math.max(hm*.55,v.h*.38)&&(v.x<(best?best.x:1e9)-hm*.3||(best&&Math.abs(v.x-best.x)<=hm*.3&&d<bd))){best=v;bd=d}}
+      if(!best)break;claimed.add(best);a.ws.push(best);cx=Math.max(cx,best.r);
+      if(best.cf>60&&best.x-a.x>hm*3&&best.t.length>=2){const ns=(best.cy-a.cy)/(best.x-a.x);s0=ls==null?ns:(s0+ns)/2;ls=ns}}
+    if(ls!=null)sl=s0}
+  if(geo){geo.hm=hm;geo.rows=rows.map(a=>{const ws=a.ws.slice().sort((p,q)=>p.x-q.x),pts=[["no",a.x,a.cy]];let st=0;
+      for(const w of ws){const u=lgUnit(w.t);
+        if(st===0&&/^A[a-z]{3,6}$/.test(w.t.replace(/[^A-Za-z]/g,""))){pts.push(["act",w.x,w.cy]);st=1;continue}
+        if(st===1&&/^[A-Z0-9.][A-Z0-9.\-\/&+'%]*$/.test(w.t)&&!u){pts.push(["desc",w.x,w.cy]);st=2;continue}
+        if(st>=1&&st<3&&(u==="CSE"||u==="SLV"||u==="BOX")){pts.push(["case",w.x,w.cy]);st=3;continue}
+        if(st===3&&(u==="INR"||u==="SLV")){pts.push(["sub",w.x,w.cy]);st=4;continue}
+        if(st>=3&&u==="IN"){pts.push(["in",w.x,w.cy]);st=5}}
+      return{no:a.no,part:a.part,ay:a.cy,pts}})}
+  return rows.map(a=>{const ws=a.ws.sort((p,q)=>p.x-q.x),txt=ws.map(v=>v.t).join(" ");const dash=ws.filter(v=>/^[-–—_~.=]+$/.test(v.t)).reduce((s,v)=>s+v.t.length,0)>=3;
+    const R=lgRow(txt),inEnd=ws.length&&lgUnit(ws[ws.length-1].t)==="IN";return Object.assign({no:a.no,cy:a.cy,dash:dash||(inEnd&&!R.s&&ws.some(v=>lgUnit(v.t)===R.c))},R)})}
+function lgCombine(text,tsvs){const P=lgParse(text||""),all=[];for(const t of tsvs)for(const x of lgWords(t||""))lgMerge(all,x);for(const x of P.items)lgMerge(all,x);
+  for(const x of all.filter(q=>/\?\?\?$/.test(q.no))){const pre=x.no.slice(0,6),c=all.filter(q=>q!==x&&q.no.startsWith(pre)&&!/\?/.test(q.no));
+    if(c.length===1){const o=c[0];if(o.cy==null)o.cy=x.cy;o.dash=o.dash||x.dash;if(lgNameScore(x.name)>lgNameScore(o.name)+2)o.name=x.name;if(!o.s&&x.s)o.s=x.s}}
+  // keep everything that was read off the page; only rows whose half-read number matched a full one are folded in
+  const done=new Set();for(const x of all.filter(q=>/\?\?\?$/.test(q.no))){const c=all.filter(q=>q!==x&&q.no.startsWith(x.no.slice(0,6))&&!/\?/.test(q.no));if(c.length===1)done.add(x)}
+  P.items=all.filter(x=>!done.has(x)).sort((p,q)=>(p.cy??1e9)-(q.cy??1e9));return P}
+/* straighten the table using the item numbers (left) and the "IN" column (right) as guide points */
+function lgHomog(P){const A=[],b=[];for(const[x,y,X,Y]of P){A.push([x,y,1,0,0,0,-x*X,-y*X]);b.push(X);A.push([0,0,0,x,y,1,-x*Y,-y*Y]);b.push(Y)}
+  const N=Array.from({length:8},()=>Array(9).fill(0));for(let r=0;r<A.length;r++)for(let i=0;i<8;i++){for(let j=0;j<8;j++)N[i][j]+=A[r][i]*A[r][j];N[i][8]+=A[r][i]*b[r]}
+  for(let i=0;i<8;i++){let p=i;for(let r=i+1;r<8;r++)if(Math.abs(N[r][i])>Math.abs(N[p][i]))p=r;const tmp=N[i];N[i]=N[p];N[p]=tmp;if(Math.abs(N[i][i])<1e-12)return null;
+    for(let r=0;r<8;r++){if(r===i)continue;const f=N[r][i]/N[i][i];for(let c=i;c<9;c++)N[r][c]-=f*N[i][c]}}
+  return N.map((r,i)=>r[8]/r[i])}
+function lgWarp(cv,F){const w=cv.width,h=cv.height,S=cv.getContext("2d",{willReadFrequently:true}).getImageData(0,0,w,h).data,out=new ImageData(w,h),o=out.data,q=[0,0];
+  for(let y=0;y<h;y++){const row=F.row(y);for(let x=0;x<w;x++){F.at(row,x,q);const u=q[0],v=q[1];let g=255;
+    if(u>=0&&v>=0&&u<w-1&&v<h-1){const x0=u|0,y0=v|0,fx=u-x0,fy=v-y0,i=(y0*w+x0)*4,j=i+w*4;g=(S[i]*(1-fx)+S[i+4]*fx)*(1-fy)+(S[j]*(1-fx)+S[j+4]*fx)*fy}
+    const k=(y*w+x)*4;o[k]=o[k+1]=o[k+2]=g;o[k+3]=255}}
+  const c2=document.createElement("canvas");c2.width=w;c2.height=h;c2.getContext("2d").putImageData(out,0,0);return c2}
+function lgNoLines(cv,len){const w=cv.width,h=cv.height,ctx=cv.getContext("2d",{willReadFrequently:true}),id=ctx.getImageData(0,0,w,h),d=id.data,dark=new Uint8Array(w*h),kill=new Uint8Array(w*h);
+  for(let i=0;i<w*h;i++)dark[i]=d[i*4]<150?1:0;
+  for(let y=0;y<h;y++){let st=-1;for(let x=0;x<=w;x++){const on=x<w&&(dark[y*w+x]||(x+1<w&&dark[y*w+x+1]));if(on&&st<0)st=x;if(!on&&st>=0){if(x-st>=len*2)for(let k=st;k<x;k++)kill[y*w+k]=1;st=-1}}}
+  for(let x=0;x<w;x++){let st=-1;for(let y=0;y<=h;y++){const on=y<h&&(dark[y*w+x]||(y+1<h&&dark[(y+1)*w+x]));if(on&&st<0)st=y;if(!on&&st>=0){if(y-st>=len)for(let k=st;k<y;k++)kill[k*w+x]=1;st=-1}}}
+  for(let i=0;i<w*h;i++)if(kill[i]||(i%w>0&&kill[i-1])||(i%w<w-1&&kill[i+1])||kill[i-w]||kill[i+w]){d[i*4]=d[i*4+1]=d[i*4+2]=255}
+  ctx.putImageData(id,0,0);return cv}
+/* ===== find the table's ruled lines, then read it cell by cell ===== */
+function lgLines(G,w,h,vert,thr){ // G: Uint8 dark mask (1=dark) of size w*h; finds straight ruled lines near horizontal (or vertical)
+  const A=[],N=161,amax=0.36,L=vert?h:w,M=vert?w:h,off=Math.ceil(L*amax)+2,B=M+2*off,acc=new Uint32Array(N*B),sl=[];
+  for(let a=0;a<N;a++)sl.push(-amax+2*amax*a/(N-1));
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(!G[y*w+x])continue;const t=vert?y:x,v=vert?x:y;for(let a=0;a<N;a++){const b=Math.round(v-sl[a]*t)+off;acc[a*B+b]++}}
+  let mx=0;for(let i=0;i<acc.length;i++)if(acc[i]>mx)mx=acc[i];const T=mx*thr,cand=[];
+  for(let a=0;a<N;a++)for(let b=1;b<B-1;b++){const v=acc[a*B+b];if(v>=T&&v>=acc[a*B+b-1]&&v>=acc[a*B+b+1])cand.push([v,sl[a],b-off])}
+  cand.sort((p,q)=>q[0]-p[0]);const out=[],mid=L/2;
+  for(const [v,m,b] of cand){const c=b+m*mid;if(out.some(o=>Math.abs(o.c-c)<Math.max(4,M*.006)))continue;out.push({m,b,c,v})}
+  out.sort((p,q)=>p.c-q.c);out.near=(c,m,tol)=>{let best=null,bv=0;for(let a=0;a<N;a++){if(Math.abs(sl[a]-m)>.05)continue;for(let b=1;b<B-1;b++){const cc=b-off+sl[a]*mid;if(Math.abs(cc-c)>tol)continue;const v=acc[a*B+b];if(v>bv){bv=v;best={m:sl[a],b:b-off,c:cc,v}}}}return best};return out}
+function lgGrid(cv){const W=cv.width,Hh=cv.height,s=Math.min(1,1100/Math.max(W,Hh)),w=Math.round(W*s),h=Math.round(Hh*s);
+  const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(cv,0,0,w,h);const d=x.getImageData(0,0,w,h).data;
+  const g=new Float32Array(w*h);for(let i=0;i<w*h;i++)g[i]=d[i*4];
+  const I=new Float64Array((w+1)*(h+1));for(let y=0;y<h;y++){let r=0;for(let xx=0;xx<w;xx++){r+=g[y*w+xx];I[(y+1)*(w+1)+xx+1]=I[y*(w+1)+xx+1]+r}}
+  const R=12,G=new Uint8Array(w*h);for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++){const x0=Math.max(0,xx-R),x1=Math.min(w,xx+R+1),y0=Math.max(0,y-R),y1=Math.min(h,y+R+1);
+    const m=(I[y1*(w+1)+x1]-I[y0*(w+1)+x1]-I[y1*(w+1)+x0]+I[y0*(w+1)+x0])/((x1-x0)*(y1-y0));G[y*w+xx]=g[y*w+xx]<m-14?1:0}
+  // keep only thin long strokes: a ruled line has dark pixels along it for a long way
+  // a ruled line is dark almost all the way along; a line of text has gaps between words
+  const cover=(l,vert,a0,a1)=>{let on=0,n=0;for(let t=Math.max(0,Math.round(a0));t<Math.min(vert?h:w,Math.round(a1));t++){const v=l.b+l.m*t,x0=vert?Math.round(v):t,y0=vert?t:Math.round(v);let hit=0;
+      for(let e=-1;e<=1&&!hit;e++){const xx=vert?x0+e:x0,yy=vert?y0:y0+e;if(xx>=0&&yy>=0&&xx<w&&yy<h&&G[yy*w+xx])hit=1}on+=hit;n++}return n?on/n:0};
+  const V0=lgLines(G,w,h,true,.45);if(V0.length<2)return null;const xl=V0[0].c,xr=V0[V0.length-1].c;
+  let Hs=lgLines(G,w,h,false,.18);const near0=Hs.near;Hs=Hs.filter(l=>cover(l,false,xl,xr)>.6);Hs.near=near0;
+  let Vs=lgLines(G,w,h,true,.18);if(window.__lgDebug)window.__lgDebugG={H:Hs.map(l=>[Math.round(l.c),l.v,+l.m.toFixed(3)]),V:Vs.map(l=>[Math.round(l.c),l.v,+l.m.toFixed(3)]),w,h};
+  // the table: vertical lines that cross most horizontal lines, and evenly spaced horizontal lines between them
+  if(Hs.length<6||Vs.length<4)return null;
+  const yAt=(l,xx)=>l.b+l.m*xx,xAt=(l,yy)=>l.b+l.m*yy;
+  // rows: follow the lines down the page, step by step (spacing grows slowly with perspective);
+  // skip stray lines that sit too close, and fill in up to two missed lines where a gap is 2-3 rows tall
+  const Hst=Hs.filter(l=>l.v>=Math.max(...Hs.map(q=>q.v))*.5),gs=Hst.slice(1).map((l,i)=>l.c-Hst[i].c).filter(g=>g>6).sort((p,q)=>p-q),gm=gs[gs.length>>1]||20;let rows=[];
+  const vmax=Math.max(...Hs.map(l=>l.v));let bestSc=-1;
+  for(let s0=0;s0<Hs.length;s0++){if(Hs[s0].v<vmax*.5)continue;const run=[Hs[s0]];let pg=gm,ins=0;
+    for(let i=s0+1;i<Hs.length;i++){const g=Hs[i].c-run[run.length-1].c;
+      if(g<pg*.65)continue;
+      const k=Math.round(g/pg);if(k<1||k>3||Math.abs(g/k-pg)>pg*.3)break;
+      const a=run[run.length-1],b=Hs[i];for(let q=1;q<k;q++){const f=q/k,m=a.m+(b.m-a.m)*f,c=a.c+(b.c-a.c)*f,nb=Hs.near(c,m,(g/k)*.3);run.push(nb&&nb.v>vmax*.12?nb:{m,b:a.b+(b.b-a.b)*f,c,v:0});ins++}
+      run.push(b);pg=pg*.5+(g/k)*.5}
+    const sc=run.length-ins*2.5;if(sc>bestSc){bestSc=sc;rows=run}}
+  if(rows.length<6)return null;
+  const top=rows[0],bot=rows[rows.length-1],cols=Vs.filter(v=>{const y1=yAt(top,v.c),y2=yAt(bot,v.c),x1=xAt(v,y1),x2=xAt(v,y2);return x1>0&&x2>0&&x1<w&&x2<w&&cover(v,true,y1,y2)>.6});
+  if(cols.length<4)return null;
+  const S=1/s,P=(hl,vl)=>{const yy=(hl.b+hl.m*vl.b)/(1-hl.m*vl.m),xx=vl.b+vl.m*yy;return[xx*S,yy*S]};
+  return{pts:rows.map(r=>cols.map(v=>P(r,v))),rows:rows.length-1,cols:cols.length-1}}
+function lgTable(cv,gr){ // redraw the table flat, one cell at a time; blank out the ruled lines
+  const R=gr.rows,C=gr.cols,P=gr.pts,len=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  const cw=[];for(let j=0;j<C;j++){let s=0;for(let i=0;i<=R;i++)s+=len(P[i][j],P[i][j+1]);cw.push(s/(R+1))}
+  let rh=0;for(let i=0;i<R;i++)for(let j=0;j<=C;j++)rh+=len(P[i][j],P[i+1][j]);rh/=R*(C+1);
+  const k=Math.max(1,46/rh),X=[0];for(const v of cw)X.push(X[X.length-1]+v*k);const RH=Math.round(rh*k),W=Math.round(X[C]),H=RH*R;
+  const src=cv.getContext("2d",{willReadFrequently:true}).getImageData(0,0,cv.width,cv.height),S=src.data,sw=cv.width,sh=cv.height,out=new ImageData(W,H),o=out.data,pad=Math.max(2,Math.round(RH*.08));
+  for(let i=0;i<R;i++)for(let j=0;j<C;j++){const a=P[i][j],b=P[i][j+1],c=P[i+1][j+1],d=P[i+1][j],x0=Math.round(X[j]),x1=Math.round(X[j+1]);
+    for(let yy=i*RH;yy<(i+1)*RH;yy++){const v=(yy-i*RH+.5)/RH;for(let xx=x0;xx<x1;xx++){const u=(xx-x0+.5)/(x1-x0),q=(yy*W+xx)*4;let g=255;
+      if(xx-x0>=2&&x1-xx>2&&yy-i*RH>=pad&&(i+1)*RH-yy>pad){const px=(1-u)*(1-v)*a[0]+u*(1-v)*b[0]+u*v*c[0]+(1-u)*v*d[0],py=(1-u)*(1-v)*a[1]+u*(1-v)*b[1]+u*v*c[1]+(1-u)*v*d[1];
+        if(px>=0&&py>=0&&px<sw-1&&py<sh-1){const X0=px|0,Y0=py|0,fx=px-X0,fy=py-Y0,m=(Y0*sw+X0)*4,n=m+sw*4;g=(S[m]*(1-fx)+S[m+4]*fx)*(1-fy)+(S[n]*(1-fx)+S[n+4]*fx)*fy}}
+      o[q]=o[q+1]=o[q+2]=g;o[q+3]=255}}}
+  const t=document.createElement("canvas");t.width=W;t.height=H;t.getContext("2d").putImageData(out,0,0);return{cv:t,X,RH,R,C}}
+async function lgReadTable(cv){const gr=lgGrid(cv);if(!gr||gr.rows<5||gr.cols<5)return null;const T=lgTable(cv,gr);if(window.__lgDebug)window.__lgDebug.push(T.cv.toDataURL("image/jpeg",.8));
+  const cells=[];await lgW.setParameters({tessedit_pageseg_mode:"6"});
+  let jw=0;for(let j=1;j<T.C;j++)if(T.X[j+1]-T.X[j]>T.X[jw+1]-T.X[jw])jw=j;
+  for(let j=0;j<T.C;j++){const col=Array.from({length:T.R},()=>[]),boost=j>jw,sc=boost?3:1,CH=8;
+    // read the column a few rows at a time (tall thin strips confuse the reader)
+    for(let r0=0;r0<T.R;r0+=CH){const n=Math.min(CH,T.R-r0),x=T.X[j],raw=lgCrop(T.cv,x,r0*T.RH,T.X[j+1]-x,n*T.RH),c=lgBoost(raw,sc,T.RH,boost),r=await lgW.recognize(c,{},{tsv:true});
+      for(const ln of (r.data.tsv||"").split("\n")){const q=ln.split("\t");if(q.length<12||q[0]!=="5")continue;const t=q.slice(11).join(" ").trim();if(!t)continue;const i=r0+Math.floor((+q[7]+(+q[9])/2)/sc/T.RH);if(i>=r0&&i<r0+n)col[i].push([+q[6],t])}}
+    cells.push(col.map(ws=>ws.sort((p,q)=>p[0]-q[0]).map(w=>w[1]).join(" ").trim()))}
+  if(window.__lgDebug)window.__lgCells=cells;
+  // which column is which, by what's in it (a missed ruled line just merges two columns)
+  const NO=/([0-9S$](?: ?[0-9S$]){4}) ?[\/,|]? ?([0-9]{3})/,cnt=f=>cells.map(col=>col.filter(f).length),best=(arr,from,to)=>{let j=-1,v=0;for(let q=from;q<to;q++)if(arr[q]>v){v=arr[q];j=q}return[j,v]};
+  const [jn,vn]=best(cnt(t=>NO.test(t)),0,T.C);if(jn<0||vn<T.R*.3)return null;
+  const toks=t=>t.split(/\s+/).filter(Boolean),isCase=w=>{const u=lgUnit(w);return u==="CSE"||u==="SLV"||u==="BOX"};
+  const [ju]=best(cnt(t=>{const k=toks(t);return k.length&&lgUnit(k[k.length-1])==="IN"}),jn+1,T.C);
+  const [jc]=best(cnt(t=>toks(t).some(isCase)),jn+1,ju>0?ju:T.C);if(jc<0)return null;
+  const st=cnt(t=>/^A[a-z]{3,6}$/i.test((toks(t)[0]||"").replace(/[^A-Za-z]/g,"")))[jn+1]>T.R*.3?jn+1:jn,descCols=[];for(let q=st+1;q<jc;q++)descCols.push(q);
+  return cells[jn].map((t,i)=>{const m=t.replace(/\$/g,"5").match(NO);const no=m?m[1].replace(/ /g,"").replace(/S/g,"5")+"/"+m[2]:null;
+    let dt=descCols.map(q=>cells[q][i]).join(" ");if(st===jn)dt=dt.replace(/^.*?\bA[a-z]{3,6}\b/,"");
+    const ctoks=toks(cells[jc][i]);let ci=ctoks.findIndex(isCase);if(!descCols.length&&ci>0)dt=ctoks.slice(0,ci).join(" ");
+    const name=dt.replace(/^[^A-Za-z0-9.]+|[^A-Za-z0-9.)]+$/g,"").replace(/\s+/g," ").toUpperCase().trim();
+    const cu=ci>=0?lgUnit(ctoks[ci]):null;
+    // sub unit: the rest of the case cell, then the columns up to the unit column (minus a final "IN")
+    let rest=(ci>=0?ctoks.slice(ci+1):[]);for(let q=jc+1;q<(ju>0?ju+1:T.C);q++)rest=rest.concat(toks(cells[q][i]));
+    if(rest.length&&lgUnit(rest[rest.length-1])==="IN")rest.pop();
+    let su=null;for(const w of rest){const u=lgUnit(w);if(u==="INR"||u==="SLV"||u==="BOX"){su=u;break}}
+    return{no,row:i,name,c:cu,s:su,sEmpty:!su&&rest.join("").replace(/[^A-Za-z]/g,"").length<2}})}
+function lgBoost(c,sc,rh,bin){ // enlarge, even out the light, make it black-and-white, wipe ruled-line leftovers
+  const w=Math.round(c.width*sc),h=Math.round(c.height*sc),u=document.createElement("canvas");u.width=w;u.height=h;const x=u.getContext("2d",{willReadFrequently:true});x.imageSmoothingQuality="high";x.drawImage(c,0,0,w,h);
+  const id=x.getImageData(0,0,w,h),d=id.data,g=new Float32Array(w*h);for(let i=0;i<w*h;i++)g[i]=d[i*4];
+  const I=new Float64Array((w+1)*(h+1)),J=new Float64Array((w+1)*(h+1));for(let y=0;y<h;y++){let r=0,k=0;for(let q=0;q<w;q++){const v=g[y*w+q];if(v<250){r+=v;k++}I[(y+1)*(w+1)+q+1]=I[y*(w+1)+q+1]+r;J[(y+1)*(w+1)+q+1]=J[y*(w+1)+q+1]+k}}
+  const R=Math.round(15*sc),n=new Float32Array(w*h),hist=new Uint32Array(256);
+  for(let y=0;y<h;y++)for(let q=0;q<w;q++){const x0=Math.max(0,q-R),x1=Math.min(w,q+R+1),y0=Math.max(0,y-R),y1=Math.min(h,y+R+1);
+    const cn=J[y1*(w+1)+x1]-J[y0*(w+1)+x1]-J[y1*(w+1)+x0]+J[y0*(w+1)+x0],mm=cn>0?(I[y1*(w+1)+x1]-I[y0*(w+1)+x1]-I[y1*(w+1)+x0]+I[y0*(w+1)+x0])/cn:255;
+    const v=g[y*w+q]>=250?255:Math.min(255,g[y*w+q]/Math.max(mm,1)*235);n[y*w+q]=v;hist[v|0]++}
+  let sum=0;for(let i=0;i<256;i++)sum+=i*hist[i];let sB=0,wB=0,best=0,th=160;for(let i=0;i<256;i++){wB+=hist[i];if(!wB)continue;const wF=w*h-wB;if(!wF)break;sB+=i*hist[i];const mB=sB/wB,mF=(sum-sB)/wF,b=wB*wF*(mB-mF)**2;if(b>best){best=b;th=i}}
+  for(let i=0;i<w*h;i++){const v=bin?(n[i]<th?0:255):n[i];d[i*4]=d[i*4+1]=d[i*4+2]=v}x.putImageData(id,0,0);
+  return bin?lgNoLines(u,Math.round(rh*sc*.6)):u}
+function lgCrop(cv,x,y,w,h){x=Math.max(0,Math.round(x));y=Math.max(0,Math.round(y));w=Math.min(cv.width-x,Math.round(w));h=Math.min(cv.height-y,Math.round(h));
+  const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(cv,x,y,w,h,0,0,w,h);return c}
+async function lgRect(cv,geo){const R=(geo.rows||[]).filter(r=>!r.part).sort((p,q)=>p.ay-q.ay);if(R.length<6)return null;
+  const med=a=>{a=a.slice().sort((p,q)=>p-q);return a[a.length>>1]},C={};for(const r of R)for(const [k,x,y] of r.pts)(C[k]=C[k]||[]).push([x,y,r.ay]);
+  const right=["case","sub","in"].filter(k=>C[k]&&C[k].length>=3);if(!right.length)return null;
+  const XC={};for(const k in C)XC[k]=med(C[k].map(p=>p[0]));const X0=XC.no,X1=XC.in!=null&&C.in.length>=3?XC.in:null;
+  // spread check: right-side points must cover the top and the bottom of the table
+  const rp=right.flatMap(k=>C[k]),ys=R.map(r=>r.ay);if(!C.no||C.no.length<3)return null;if(Math.max(...rp.map(p=>p[2]))-Math.min(...rp.map(p=>p[2]))<(ys[ys.length-1]-ys[0])*.5)return null;
+  // bendy page: each column is a smooth curve x(y) and each column's rows sit dy(y) above/below; fill between columns
+  const fit=pts=>{const n=pts.length,deg=n>=6?2:(n>=2?1:0),M=Array.from({length:deg+1},()=>Array(deg+2).fill(0)),y0=ys[0],sc=Math.max(1,ys[ys.length-1]-ys[0]);
+      for(const [t,v] of pts){const z=(t-y0)/sc,pw=[1,z,z*z].slice(0,deg+1);for(let i=0;i<=deg;i++){for(let j=0;j<=deg;j++)M[i][j]+=pw[i]*pw[j];M[i][deg+1]+=pw[i]*v}}
+      for(let i=0;i<=deg;i++){let p=i;for(let r=i+1;r<=deg;r++)if(Math.abs(M[r][i])>Math.abs(M[p][i]))p=r;const tmp=M[i];M[i]=M[p];M[p]=tmp;if(Math.abs(M[i][i])<1e-9)return t=>pts.reduce((s,q)=>s+q[1],0)/n;
+        for(let r=0;r<=deg;r++){if(r===i)continue;const f=M[r][i]/M[i][i];for(let c=i;c<=deg+1;c++)M[r][c]-=f*M[i][c]}}
+      const co=M.map((r,i)=>r[deg+1]/r[i]);return t=>{const z=(t-y0)/sc;return co[0]+(co[1]||0)*z+(co[2]||0)*z*z}};
+  const keys=Object.keys(C).filter(k=>C[k].length>=3).sort((a,b)=>XC[a]-XC[b]);if(keys.length<3)return null;
+  const L=keys.map(k=>({X:XC[k],fx:fit(C[k].map(p=>[p[2],p[0]])),fd:fit(C[k].map(p=>[p[2],p[1]-p[2]]))}));
+  const F={row:Y=>L.map(c=>[c.X,c.fx(Y),Y+c.fd(Y)]),at:(row,X,q)=>{let i=0;while(i<row.length-2&&X>row[i+1][0])i++;const a=row[i],b=row[i+1],t=(X-a[0])/(b[0]-a[0]);q[0]=a[1]+(b[1]-a[1])*t;q[1]=a[2]+(b[2]-a[2])*t}};
+  const fl=lgWarp(cv,F);if(window.__lgDebug)window.__lgDebug.push(fl.toDataURL("image/jpeg",.8));
+  const gaps=ys.slice(1).map((y,i)=>y-ys[i]).filter(g=>g>4),rh=med(gaps.length?gaps:[40]),top=ys[0]-rh*1.6,bot=ys[ys.length-1]+rh*1.6;const fl2=lgNoLines(lgCrop(fl,0,0,fl.width,fl.height),Math.round(rh*1.5));if(window.__lgDebug)window.__lgDebug.push(fl2.toDataURL("image/jpeg",.8));
+  // column edges: measured where possible, else the sheet's usual proportions (number column → IN column)
+  const D=(X1!=null?X1:(XC.case!=null?X0+(XC.case-X0)/.58:X0+1000))-X0,at=f=>X0+f*D;
+  const cx={desc:XC.desc!=null?XC.desc:at(.275),case:XC.case!=null?XC.case:at(.58),sub:XC.sub!=null?XC.sub:at(.79),in:X1!=null?X1:at(1)};
+  const cols={no:[X0-rh*.6,(XC.act!=null?XC.act:at(.1))-rh*.15],desc:[cx.desc-rh*.5,cx.case-rh*.3],cs:[cx.case-rh*.5,cx.sub-rh*.3],sub:[cx.sub-rh*.6,cx.in-rh*.3],un:[cx.in-rh*.5,cx.in+rh*3]},words={};
+  for(const k in cols){const [x,x2]=cols[k],c=lgCrop(k==='cs'||k==='sub'||k==='un'?fl2:fl,x,top,x2-x,bot-top);await lgW.setParameters({tessedit_pageseg_mode:"6"});
+    const r=await lgW.recognize(c,{},{tsv:true});words[k]=[];
+    for(const ln of (r.data.tsv||"").split("\n")){const q=ln.split("\t");if(q.length<12||q[0]!=="5")continue;const t=q.slice(11).join(" ").trim();if(!t)continue;words[k].push({t,x:+q[6]+x,cy:+q[7]+(+q[9])/2+Math.max(0,top),h:+q[9]})}}
+  if(window.__lgDebug)window.__lgDebugW={words,cols,rh,ys};
+  // rows: the guide rows, plus any item number the number column found that isn't on a guide row
+  const rows=R.map(r=>({no:r.no,y:r.ay}));
+  for(const w of words.no){const m=w.t.replace(/\$/g,"5").replace(/[^0-9S\/ ]/g,"").match(/([0-9S](?: ?[0-9S]){4}) ?\/? ?([0-9]{3})/);if(!m)continue;const no=m[1].replace(/ /g,"").replace(/S/g,"5")+"/"+m[2];
+    const near=rows.find(r=>Math.abs(r.y-w.cy)<rh*.5);if(!near)rows.push({no,y:w.cy});else if(/\?/.test(near.no))near.no=no}
+  rows.sort((p,q)=>p.y-q.y);
+  const pick=(k,y)=>words[k].filter(w=>Math.abs(w.cy-y)<rh*.48).sort((p,q)=>p.x-q.x);
+  return rows.map(r=>{const d=pick("desc",r.y).map(w=>w.t.replace(/^[|\[\]{}()_“”"'`~:;,!‘’]+|[|\[\]{}_“”"'`~:;,!‘’]+$/g,"")).filter(t=>t&&/[A-Za-z0-9]/.test(t)).join(" ").toUpperCase().replace(/\s+/g," ").trim();
+    let c=null,sub=null;for(const w of pick("cs",r.y)){const u=lgUnit(w.t);if(u==="CSE"||u==="SLV"||u==="BOX"){c=u;break}}
+    for(const w of pick("sub",r.y)){const u=lgUnit(w.t);if(u==="INR"||u==="SLV"||u==="BOX"){sub=u;break}}
+    return{no:r.no,cy:r.y,name:d,c:c||"CSE",s:sub,cf:!!c,sf:!!sub,colRead:true}})}
+function lgLib(){return new Promise((res,rej)=>{if(window.Tesseract)return res();const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";sc.onload=()=>res();sc.onerror=()=>{sc.remove();rej(new Error("lib"))};document.head.appendChild(sc)})}
+async function lgImg(f){let b;try{b=await createImageBitmap(f,{imageOrientation:"from-image"})}catch(e){b=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error("img"));im.src=URL.createObjectURL(f)})}
+  const w=b.width,h=b.height,k=Math.min(1.5,Math.min(Math.max(Math.min(w,h),2000),2600)/Math.min(w,h)),cv=document.createElement("canvas");cv.width=Math.round(w*k);cv.height=Math.round(h*k);
+  const x=cv.getContext("2d",{willReadFrequently:true});x.drawImage(b,0,0,cv.width,cv.height);
+  const id=x.getImageData(0,0,cv.width,cv.height),d=id.data;for(let i=0;i<d.length;i+=4){const g=d[i]*.299+d[i+1]*.587+d[i+2]*.114;d[i]=d[i+1]=d[i+2]=g}x.putImageData(id,0,0);return cv}
+function lgOv(msg,p){let o=document.getElementById("lgov");if(!o){o=document.createElement("div");o.id="lgov";o.className="ov";o.innerHTML='<div class="dlg"><h3>Reading the sheet…</h3><p class="mute" id="lgmsg"></p><div class="lgpb"><i></i></div></div>';document.body.appendChild(o)}
+  o.querySelector("#lgmsg").textContent=msg;o.querySelector(".lgpb i").style.width=Math.round((p||0)*100)+"%"}
+const lgOvOff=()=>{const o=document.getElementById("lgov");if(o)o.remove()};
+async function lgScan(files){files=[...files];if(!files.length)return;if(!LGD)LGD=lgNew();let added=0,found=0;
+  try{lgOv("Getting the reader ready. The first time can take a minute.",0);await lgLib();
+    if(!lgW)lgW=await Tesseract.createWorker("eng",1,{logger:m=>{if(m.status==="recognizing text")lgOv(lgMsg,(lgPass+m.progress)/2)}});
+    for(let i=0;i<files.length;i++){lgMsg="Page "+(i+1)+" of "+files.length;lgPass=0;lgOv(lgMsg,0);const cv=await lgImg(files[i]);await lgW.setParameters({tessedit_pageseg_mode:"4"});const r1=await lgW.recognize(cv,{},{text:true,tsv:true});lgPass=1;await lgW.setParameters({tessedit_pageseg_mode:"11"});const r2=await lgW.recognize(cv,{},{text:true,tsv:true});const P=lgCombine(r1.data.text,[r1.data.tsv,r2.data.tsv]);
+      let TB=null;try{lgMsg="Page "+(i+1)+" of "+files.length+" · finding the table";lgOv(lgMsg,.85);TB=await lgReadTable(cv)}catch(err){TB=null}
+      if(TB){const rowsWithNo=TB.filter(t=>t.no);
+        for(const t of rowsWithNo){let o=P.items.find(q=>q.no===t.no);if(!o){o={no:t.no,name:"",c:"CSE",s:null,n:1};P.items.push(o)}o.row=t.row;
+          if(lgNameScore(t.name)>=8)o.name=t.name;if(t.c)o.c=t.c;if(t.s){o.s=t.s;o.dash=false}else if(t.sEmpty){o.s=null;o.dash=true}}
+        // the table gives every row its true number; a leftover from the rough readings that is just a misread of one of
+        // those rows (1–2 characters off, or a half-read "50256/???") would be the same row twice, so it goes
+        if(rowsWithNo.length>=TB.length*.6){const tn=rowsWithNo.map(t=>t.no),dif=(a,b)=>{if(a.length!==b.length)return 9;let d=0;for(let k=0;k<a.length;k++)if(a[k]!==b[k])d++;return d};
+          for(const x of P.items.filter(q=>q.row==null&&!/\?/.test(q.no)&&(q.n||1)>=2)){const t=P.items.find(q=>q.row!=null&&dif(q.no,x.no)<=2&&q.no!==x.no&&(q.n||1)<2);
+            if(t){t.no=x.no;x.gone=1}}   // the rough readings agreed on a number the table misread: trust them
+          P.items=P.items.filter(x=>!x.gone&&(x.row!=null||!P.items.some(t=>t.row!=null&&(dif(t.no,x.no)<=2||(/\?/.test(x.no)&&t.no.startsWith(x.no.slice(0,6)))))))}
+        P.items.sort((p,q)=>(p.row??1e9)-(q.row??1e9)||(p.cy??1e9)-(q.cy??1e9))}
+      if(!TB)try{const geo={};lgWords(r2.data.tsv||"",geo);lgMsg="Page "+(i+1)+" of "+files.length+" · straightening";lgPass=1;lgOv(lgMsg,.9);const RR=await lgRect(cv,geo);
+        if(RR)for(const x of RR){const o=P.items.find(q=>q.no===x.no);
+          if(o){if(lgNameScore(x.name)>=8&&lgNameScore(x.name)>=lgNameScore(o.name)-6)o.name=x.name;if(x.cf)o.c=x.c;if(x.sf){o.s=x.s;o.dash=false}}
+          else if(/^\d{5}\/\d{3}$/.test(x.no))P.items.push(x)}
+        P.items.sort((p,q)=>(p.cy??1e9)-(q.cy??1e9))}catch(err){}found+=P.items.length;if(!P.items.length)continue;
+      if(P.date&&!LGD.items.length&&!LGD.editId)LGD.date=P.date;if(P.store)LGD.store=P.store;LGD.pages++;
+      for(const x of P.items){if(LGD.items.some(y=>y.no===x.no))continue;const c=LGCAT[x.no]&&LGCAT[x.no].f?LGCAT[x.no]:null;
+        const it={no:x.no,name:c?c.name:(lgNameScore(x.name)>=8?x.name:"? Unreadable – fix name"),loc:P.loc||(c&&c.loc)||("Page "+LGD.pages),u:c?Object.assign({},c.u):{c:x.c,s:x.s||(x.dash?null:"INR"),n:"IN"}};LGD.items.push(it);added++}}
+  }catch(err){lgOvOff();lgSaveAll();if(!LGD.items.length)LGD=null;lgSaveAll();
+    await modal("Couldn’t read the sheet",{ok:"OK",no:"Close",msg:err&&err.message==="lib"?"The reader didn’t load. Check your internet connection and try again.":"Something went wrong reading that photo. Try again with a clearer photo."});render();return}
+  lgOvOff();if(!LGD.items.length)LGD=null;lgSaveAll();
+  if(!found)await modal("No items found",{ok:"OK",no:"Close",msg:"Couldn’t find any items in that photo. Take it straight on, in good light, with the whole page in view."});
+  else if(!added)await modal("Already on your list",{ok:"OK",no:"Close",msg:"All "+found+" items on that page are already in this count."});
+  if(LGD)go("lenter");else render()}
+const lgFile=document.createElement("input");lgFile.type="file";lgFile.accept="image/*";lgFile.multiple=true;lgFile.hidden=true;document.body.appendChild(lgFile);
+lgFile.addEventListener("change",()=>{const f=lgFile.files;lgScan(f).finally(()=>{lgFile.value=""})});
+function lgRender(){let h="";
+  if(view==="large"){
+    h=`<button class="back" data-go="home">← Home</button><div class="eye">Scan a count sheet</div><h1>Large counts</h1><p class="mute">Take a photo of a printed count sheet. The app reads the printed item list and makes a count page for you to fill in.</p>`;
+    if(LGD&&LGD.items.length)h+=`<button class="card home" data-lgopen="1"><span class="b">${svg("list",24)}</span><span>${LGD.editId?"Continue editing":"Continue count"}<small>${lgCounted(LGD)} of ${LGD.items.length} counted · ${LGD.pages} page${LGD.pages===1?"":"s"}</small></span><span class="arr">→</span></button><button class="lgdisc" data-lgdisc="1">Discard this ${LGD.editId?"edit":"count"}</button>`;
+    h+=`<button class="pri lgscan" data-lgscan="1">📷 Scan ${LGD&&LGD.items.length?"another page":"a page"}</button>`;
+    h+=`<h2>Saved large counts</h2>`+(LGS.length?`<div class="list">${LGS.map(x=>`<div class="swr" data-sid="${x.id}"><button class="swd" data-lgdelsess="${x.id}" aria-label="Delete">Delete</button><div class="it swi" data-lgview="${x.id}" style="cursor:pointer"><div><div>${nice(x.date)}</div><div class="mute" style="font-weight:400;font-size:14px">${lgCounted(x)} of ${x.items.length} counted</div></div><span class="chk" style="color:var(--mute)">→</span></div></div>`).join("")}</div><p class="mute" style="font-size:13px;margin-top:8px">Swipe a count left to delete it.</p>`:`<p class="mute">None saved yet.</p>`);
+  }else if(view==="lenter"){
+    if(!LGD){view="large";return lgRender()}const d=LGD;
+    h=`<button class="back" data-go="large">← Large counts</button><div class="eye">${d.editId?"Editing saved count":"Temp count"}${d.store?" · Store "+esc(d.store):""}</div><h1>Large count</h1>
+    <label class="mute" style="font-weight:600">Count date</label><input type="date" id="lgdt" value="${esc(d.date)}">
+    <div class="lgbar"><button class="ghost" data-lgscan="1">📷 Add page</button><button class="ghost" data-lgfix="1">${lgFix?"✓ Done fixing":"✎ Fix list"}</button></div>
+    <input type="text" id="lgq" class="srch" placeholder="Search items…" value="${esc(lgQ)}" autocomplete="off" autocapitalize="off">`;
+    const locs=[...new Set(d.items.map(it=>it.loc))];let n=0;
+    for(const loc of locs){h+=`<h2 data-lgloc="1">${esc(loc)}</h2>`;
+      for(const it of d.items.filter(x=>x.loc===loc)){n++;const v=d.v[it.no]||{},ks=lgKeys(it),nm=esc((it.name+" "+it.no).toLowerCase());
+        if(lgFix)h+=`<div class="card lgi" data-lgnm="${nm}"><div class="lgfx"><input type="text" data-lgname="${esc(it.no)}" value="${esc(it.name)}" placeholder="Item name"><span class="mono">${esc(/^ADD-/.test(it.no)?"Added by you":it.no)}</span>${["c","s","n"].map(k=>`<select data-lgu="${esc(it.no)}|${k}" aria-label="Unit">${["",...LGU[k]].map(o=>`<option value="${o}"${(it.u[k]||"")===o?" selected":""}>${o||"—"}</option>`).join("")}</select>`).join("")}<button class="lgdel" data-lgdel="${esc(it.no)}" aria-label="Remove item">🗑</button></div></div>`;
+        else h+=`<div class="card lgi${ks.some(k=>v[k])?" got":""}" data-lgnm="${nm}"><div class="rh"><span class="num">${String(n).padStart(2,"0")}</span><span>${esc(it.name)}</span><span class="mono lgno">${/^ADD-/.test(it.no)?"":esc(it.no)}</span></div><div class="row3" style="grid-template-columns:repeat(${ks.length||1},1fr)">${ks.map(k=>`<div><label>${esc(it.u[k])}</label><div class="fld"><input inputmode="decimal" data-lg="${esc(it.no)}|${k}" value="${esc(v[k]||"")}"><button class="plus" data-add="1" aria-label="Add amount">+</button></div></div>`).join("")}</div></div>`}}
+    if(lgFix)h+=`<div class="card"><label class="mute" style="font-weight:600">Add an item</label><input type="text" id="lgnew" placeholder="Item name"><button class="pri" data-lgadd="1">+ Add item</button></div>`;
+    h+=`<p class="mute" id="lgnores" style="display:none">No items match your search.</p>`;
+  }else if(view==="ldetail"){
+    const x=LGS.find(q=>q.id===arg);if(!x){view="large";return lgRender()}
+    h=`<button class="back" data-go="large">← Large counts</button><div class="eye">Saved large count${x.store?" · Store "+esc(x.store):""}</div><h1>${nice(x.date)}</h1><div class="acts"><button class="pri" data-lgedit="${x.id}">✎ Edit</button><button class="del" data-lgdelsess="${x.id}">🗑 Delete</button></div>`;
+    const locs=[...new Set(x.items.map(it=>it.loc))];let n=0;
+    for(const loc of locs){h+=`<h2>${esc(loc)}</h2><div class="card" style="padding:0;overflow:hidden">${x.items.filter(q=>q.loc===loc).map(it=>{n++;const ks=lgKeys(it),v=it.v||{};
+      return `<div class="dr"><div class="rh"><span class="num">${String(n).padStart(2,"0")}</span>${esc(it.name)}</div><div class="tiles" style="grid-template-columns:repeat(${ks.length||1},1fr)">${ks.map(k=>`<div class="tile"><span>${esc(it.u[k])}</span><b>${v[k]?esc(v[k]):"–"}</b></div>`).join("")}</div></div>`}).join("")}</div>`}}
+  return h}
+function lgFilter(){const q=lgQ.trim().toLowerCase();let any=false;
+  document.querySelectorAll("#app .lgi").forEach(c=>{const ok=!q||c.dataset.lgnm.includes(q);c.style.display=ok?"":"none";if(ok)any=true});
+  document.querySelectorAll("#app h2[data-lgloc]").forEach(h=>{let e=h.nextElementSibling,vis=false;while(e&&e.tagName!=="H2"){if(e.classList.contains("lgi")&&e.style.display!=="none")vis=true;e=e.nextElementSibling}h.style.display=vis||!q?"":"none"});
+  const nr=document.getElementById("lgnores");if(nr)nr.style.display=q&&!any?"":"none"}
+async function lgSave(){document.querySelectorAll("[data-base]").forEach(commitAdd);const d=LGD;if(!d)return;
+  if(!lgCounted(d)&&!(await modal("Nothing counted yet",{ok:"Save anyway",msg:"No numbers have been entered."})))return;
+  const items=d.items.map(it=>({no:it.no,name:it.name,loc:it.loc,u:Object.assign({},it.u),v:Object.fromEntries(lgKeys(it).filter(k=>(d.v[it.no]||{})[k]).map(k=>[k,d.v[it.no][k]]))}));
+  const x={id:d.editId||uid(),date:d.date,store:d.store,pages:d.pages,items};
+  if(d.editId)LGS=LGS.map(q=>q.id===d.editId?x:q);else LGS.unshift(x);
+  LGD=null;lgFix=false;lgSaveAll();go("ldetail",x.id);try{crateRain(items.filter(it=>Object.keys(it.v).length).map(()=>({section:"Stock room"})))}catch(e){}}
+async function lgCancel(){const b=LGD&&LGD.editId;
+  if(LGD&&!b&&LGD.items.length&&!(await modal("Discard this large count?",{ok:"Discard",msg:"The scanned list and any numbers will be cleared."})))return;
+  LGD=null;lgFix=false;lgSaveAll();go(b?"ldetail":"large",b)}
+document.addEventListener("click",e=>{if(view!=="lenter")return;const b=e.target.closest&&e.target.closest("#rad [data-act]");if(!b)return;
+  e.stopPropagation();e.preventDefault();radHide();if(b.dataset.act==="save")lgSave();else lgCancel()},true);
+document.addEventListener("click",async e=>{const t=e.target.closest&&e.target.closest("[data-lgscan],[data-lgopen],[data-lgview],[data-lgfix],[data-lgdel],[data-lgadd],[data-lgedit],[data-lgdelsess],[data-lgdisc]");if(!t)return;const D=t.dataset;
+  if(D.lgview&&(Date.now()-swSupp<350||t.classList.contains("open")))return;
+  if(D.lgdisc){if(await modal(LGD&&LGD.editId?"Discard your changes?":"Discard this count?",{ok:"Discard",msg:LGD&&LGD.editId?"The saved count stays as it was.":"The scanned list and any numbers will be cleared."})){LGD=null;lgFix=false;lgSaveAll();render()}return}
+  if(D.lgscan){lgFile.click();return}
+  if(D.lgopen){go("lenter");return}
+  if(D.lgview){go("ldetail",D.lgview);return}
+  if(D.lgfix){lgFix=!lgFix;render();return}
+  if(D.lgdel){LGD.items=LGD.items.filter(x=>x.no!==D.lgdel);delete LGD.v[D.lgdel];if(!LGD.items.length&&!LGD.editId){LGD=null;lgFix=false;lgSaveAll();go("large");return}lgSaveAll();render();return}
+  if(D.lgadd){const i=document.getElementById("lgnew"),nm=(i.value||"").trim().toUpperCase();if(!nm)return;const loc=LGD.items.length?LGD.items[LGD.items.length-1].loc:"Extra";
+    LGD.items.push({no:"ADD-"+uid().slice(-6).toUpperCase(),name:nm,loc,u:{c:"CSE",s:"INR",n:"IN"}});lgSaveAll();render();return}
+  if(D.lgedit){if(lgHasVals(LGD)&&!LGD.editId&&!(await modal("Replace unsaved large count?",{ok:"Replace",msg:"Your unsaved large count will be cleared."})))return;
+    const x=LGS.find(q=>q.id===D.lgedit);LGD={editId:x.id,date:x.date,store:x.store||"",pages:x.pages||0,items:x.items.map(it=>({no:it.no,name:it.name,loc:it.loc,u:Object.assign({},it.u)})),v:Object.fromEntries(x.items.map(it=>[it.no,Object.assign({},it.v||{})]))};lgFix=false;lgSaveAll();go("lenter");return}
+  if(D.lgdelsess){e.stopPropagation();if(await modal("Delete this large count?",{ok:"Delete",msg:"This can’t be undone."})){await collapseRow(D.lgdelsess);LGS=LGS.filter(q=>q.id!==D.lgdelsess);if(LGD&&LGD.editId===D.lgdelsess)LGD.editId=null;lgSaveAll();if(view==="large")render();else go("large")}else closeSwipes();return}});
+document.addEventListener("input",e=>{const t=e.target;if(!t.dataset)return;
+  if(t.dataset.lg&&LGD){const p=t.dataset.lg.split("|");(LGD.v[p[0]]=LGD.v[p[0]]||{})[p[1]]=t.value;lgSaveAll();const c=t.closest(".lgi"),it=LGD.items.find(x=>x.no===p[0]);if(c&&it)c.classList.toggle("got",lgKeys(it).some(k=>(LGD.v[p[0]]||{})[k]))}
+  if(t.id==="lgdt"&&LGD){LGD.date=t.value||today();lgSaveAll()}
+  if(t.id==="lgq"){lgQ=t.value;lgFilter()}
+  if(t.dataset.lgname&&LGD){const it=LGD.items.find(x=>x.no===t.dataset.lgname);if(it){it.name=t.value;lgCat(it);lgSaveAll()}}});
+document.addEventListener("change",e=>{const t=e.target;if(t.dataset&&t.dataset.lgu&&LGD){const p=t.dataset.lgu.split("|"),it=LGD.items.find(x=>x.no===p[0]);if(it){it.u[p[1]]=t.value||null;lgCat(it);lgSaveAll()}}});
 render();
 logoIntro();
 if(SY.url)setTimeout(()=>syncNow(),800);

@@ -56,6 +56,59 @@ re-asking. Keep it up to date whenever a decision or feature changes.
 - The old "hold an empty box to add ~ (approximate)" gesture was **removed** (it clashed). Old saved counts still
   show "~".
 
+## Large counts (Nov 2026, branch `large-counts`)
+- Separate section from the normal count: Home → **Large Counts**. Owner scans the store's printed
+  "Inventory Count List" sheets (8 pages, ~33 items each: IL, Item no., Status, Description, Case Unit / Sub Unit /
+  Unit columns like CSE / INR / SLV / BOX / IN). **Only the printed text is read** — he writes/enters the numbers in
+  the app, not on paper. No handwriting OCR, no AI/API.
+- OCR: tesseract.js 5.1.1 loaded on first scan from jsdelivr (`lgLib`), English, page mode 4. Photo is scaled
+  (short side up to 2600 px, small photos enlarged up to 1.5×) and greyed (`lgImg`). `lgParse` finds rows by item number (`50463/935`), the description,
+  the units (fuzzy: `lgUnit`), the page's location title (e.g. "Stock Room"), date and store.
+- Views: `large` (scan button, continue draft, saved list), `lenter` (the "temp count" page: date, Add page,
+  Fix list, search, one card per item with a box per unit + "+" add), `ldetail` (saved count, Edit / Delete).
+  Save / Cancel = the same long-press ring (capture listener routes it to `lgSave` / `lgCancel`; ring is off while
+  fixing the list). `<html>` gets `v-len` while on `lenter` (blocks text selection like `v-enter`).
+- Storage: `sc.lg` (saved large counts: `{id,date,store,pages,items:[{no,name,loc,u:{c,s,n},v:{c,s,n}}]}`),
+  `sc.lgdraft` (temp count: items + `v` keyed by item no), `sc.lgcat` (item catalogue by item no; only entries with `f:1` = fixed by the owner are used — remembers the
+  owner's name/unit fixes so later scans use them).
+- Each page is read **twice** (page mode 4, then 11 "sparse") and rows are rebuilt from word positions
+  (`lgWords`: finds item numbers, also split ones like `5007 1/249`, then takes words on the same row, allowing for
+  a tilted photo). Results are merged per item number (`lgMerge`, best name by `lgNameScore`) and kept in page order.
+  Names scoring < 8 show as "? Unreadable – fix name".
+- Rows are **traced word by word** from the item number to the right (`lgWords`), so each row can follow a tilted /
+  curved photo (perspective makes bottom rows slope much more than top rows). Half-read numbers are recovered
+  (`647/176` → `50647/176`, `50456/` + the full number from the other reading). `lgCombine` merges the two readings +
+  the plain text and sorts by page position.
+- **Owner's rule (1 Dec): no filtering.** Everything read off the paper must appear in the app — never drop an item
+  as a "duplicate" or "misread" (a de-dupe step once removed the real CUP HOT-0.4L). Only the same item number is
+  merged; a half-read number (`50456/???`) is folded into the full one only if exactly one matches, otherwise shown as is.
+- **Table reader (1 Dec, main path — owner's idea "find the table border first"):** `lgGrid` finds the ruled lines
+  (Hough on a dark-pixel mask, slopes up to ±0.36; a ruled line must be dark ≥60 % of the way across the table, text
+  lines aren't), follows the row lines down the page (fills up to 2 missed lines from nearby weaker peaks), then
+  `lgTable` redraws the table flat **cell by cell** (each cell from its 4 corner crossings, so bends/perspective are
+  fine; cell borders blanked). `lgReadTable` reads each column 8 rows at a time (page mode 6); unit columns (right of
+  the widest = description column) are enlarged 3×, lighting-evened and black-and-white (`lgBoost`). Columns are
+  identified by content (item numbers, "Active", case words, "IN"); a missed column line just merges two columns.
+  Table numbers are trusted, except when both rough readings agree on a number 1–2 characters off (then that wins).
+  Rough-reading leftovers that are only misreads of a table row are dropped (no real row is ever dropped).
+  Results on the owner's photos: clean 33/33 items, 32 names, 31/33 units; written-on 33/33, 29 names, 26 units.
+  If no table is found, the older paths below are used.
+- **Straightening + column reading (1 Dec, `lgRect`):** after the two readings, guide points per row (item number,
+  "Active", description start, case unit, sub unit, "IN") give each column as a smooth curve; the photo is re-drawn
+  flat with a mesh warp (`lgWarp`, handles bent pages), table lines are erased for the unit columns (`lgNoLines`),
+  then each column is read on its own (page mode 6). Column names replace weaker names; units only replace when a
+  unit word was actually read. Owner chose "improve the free reader" over Claude/AI reading.
+  On the compressed test photos: clean 32/33, names 27, units 23; written 33/33, names 31, units 23.
+  Real phone photos are ~2× sharper — ask the owner for full-size files (Share → Save to Files → attach) to tune.
+- **Rejected (1 Dec): a word list / dictionary to fix names.** Owner: the item names change all the time, the sheet
+  was just a sample — names must come from the page only, no guessing from a fixed list.
+- Sub unit: if a row reaches "IN" with no INR/SLV seen → none; if unknown → INR (most rows have INR).
+- Test harness idea: score against the true contents of page 1 (33 items) — see the conversation of 30 Nov.
+  On the owner's clean photo (sent compressed, 1512 px wide): 29–33/33 items, ~26–31 names, ~2/3 units right.
+- Owner reported (30 Nov) the first 7 items missing and a few wrong names → fixed by the two passes + row rebuild.
+  On his written-on photo of page 1: all 33 items found in order; ~4 names under heavy pen marks still need "Fix list".
+  Clean, unwritten pages read better.
+
 ## Decisions — rejected or undone (don't re-propose as-is)
 - Save/Cancel tried and dropped: plain bottom bar, swipe-up sheet (branch `swipe-save`), top "island" pill
   (`island`), drag-to-drop orb (`orb`), draw ✓ to save / ✕ to cancel (`draw` — was live, but swipes drew lines).
