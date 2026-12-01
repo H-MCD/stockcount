@@ -1421,8 +1421,19 @@ function lgRow(rest){const am=rest.match(/\bA[a-z]{3,6}\b/);if(am&&am.index<8)re
   if(desc.every(w=>lgUnit(w)))desc.length=0;
   let c=null,sub=null;
   for(const w of toks.slice(i)){const u=lgUnit(w);if(!c&&(u==="CSE"||u==="SLV"||u==="BOX")){c=u;continue}if(!sub&&(u==="INR"||(c&&u==="SLV"&&c!=="SLV")||(c&&u==="BOX"&&c!=="BOX")))sub=u}
-  return{name:desc.join(" ").trim(),c:c||"CSE",s:sub}}
-const lgNameScore=n=>{if(!n||/^[\d\/ .,-]+$/.test(n)||/^(SRLW|ACTIVE)$/i.test(n))return 0;const t=n.split(' ');let sc=/[A-Z]{3}/.test(n)?20:0;for(const w of t)sc+=/[A-Z]{2}/.test(w)&&w.length>=3?w.length+2:-3;return Math.max(sc,1)};
+  return{name:lgFixName(desc.join(" ").trim()),c:c||"CSE",s:sub}}
+/* word list for spotting and fixing misread names (plus every word from names you fixed yourself) */
+const LGWORDS=new Set(("CUP CUPS HOT COLD LID LIDS FESTIVE COURTESY INR SALAD TRAY BOX LRG SIDE NAPKIN NAPKINS STRAWS STRAW PAPER FLURRY MINI FL BAG BAGS CUFF SEALER MCFLURRY SPOON BREAKFAST BASE CARRIER ESPR SOUFFLE TOASTIE PORRIDGE HASH BROWN KNIFE WRAPPED FORK BULK SLEEVE PAPRIKA SHAKR FR STIRRER PREMIUM "+
+ "BUNS BUN BIG MAC ARCH QUARTER REGULAR MEAT CHICKEN NUGGETS NUGGET FRIES FRY SELECT CHEESE BITES LETTUCE SHREDDED SUNDAE SHAKE MIX SAUCE KETCHUP MAYO ONION ONIONS PICKLE PICKLES TOMATO BACON EGG EGGS MUFFIN MUFFINS SAUSAGE PATTY PATTIES FILLET FISH WRAP WRAPS TORTILLA CHEDDAR SLICE SLICES SLICED SWEET CHILLI BBQ CURRY GARLIC MUSTARD SYRUP HOTCAKES PANCAKE CARAMEL CHOCOLATE STRAWBERRY VANILLA MILK CREAM COFFEE BEANS TEA SUGAR SWEETENER STICK STICKS CLAMSHELL WRAPPER CARTON CARTONS MCCHICKEN VEGGIE VEGAN DIPPERS SPICY SANDWICH HAPPY MEAL TOY TOYS BOOK APPLE ORANGE JUICE WATER COLA FANTA SPRITE DIET COKE ZERO CLEANER GLOVES TISSUE ROLL TOWEL BIN LINER LINERS PANLINER GENERIC SMALL MEDIUM LARGE SML MED REG ICE PORTION DIP DIPS POT POTS HOLDER BOARD FOIL FILM LABEL LABELS BLUE RED WHITE CLEAR GREEN BLACK GOLD").split(" "));
+const lgDict=()=>{const d=new Set(LGWORDS);for(const k in LGCAT)if(LGCAT[k].f)for(const w of (LGCAT[k].name||"").toUpperCase().split(/[^A-Z]+/))if(w.length>=2)d.add(w);return d};
+function lgLev(a,b){const m=a.length,n=b.length;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+function lgFixName(n){if(!n)return n;const D=lgDict(),near=w=>{if(D.has(w)||w.length<3||/[^A-Z]/.test(w))return w;const lim=w.length<=4?1:(w.length<=6?2:3);let best=null,bd=99,tie=false;
+    for(const d of D){if(Math.abs(d.length-w.length)>lim)continue;const x=lgLev(w,d);if(x<bd){bd=x;best=d;tie=false}else if(x===bd&&d!==best)tie=true}return best&&bd<=lim&&!tie?best:w};
+  let t=n.toUpperCase().split(" ").filter(Boolean);
+  // glue a stray letter back on: "C UP-PORRIDGE" -> "CUP-PORRIDGE"
+  for(let i=0;i<t.length-1;i++){if(t[i].length<=2&&/^[A-Z]+$/.test(t[i])){const nx=t[i+1],head=nx.split("-")[0],j=t[i]+head;if(D.has(j)&&!D.has(head)){t[i+1]=t[i]+nx;t.splice(i,1);i--}}}
+  return t.map(w=>w.split("-").map(near).join("-")).join(" ")}
+const lgNameScore=n=>{if(!n||/^[\d\/ .,-]+$/.test(n)||/^(SRLW|ACTIVE)$/i.test(n))return 0;const t=n.split(' ');let sc=/[A-Z]{3}/.test(n)?20:0;for(const w of t)sc+=/[A-Z]{2}/.test(w)&&w.length>=3?w.length+2:-3;let real=0;for(const p of n.toUpperCase().split(/[^A-Z]+/))if(p.length>=3){if(LGWORDS.has(p)&&!/^(INR|SLV|CSE|BOX)$/.test(p)){sc+=6;real++}else if(!LGWORDS.has(p))sc-=4}if(!real)sc=Math.min(sc,7);return Math.max(sc,1)};
 function lgMerge(list,it){const o=list.find(x=>x.no===it.no);if(!o){list.push(Object.assign({n:1},it));return}o.n++;if(o.cy==null&&it.cy!=null)o.cy=it.cy;o.dash=o.dash||it.dash;
   if(lgNameScore(it.name)>lgNameScore(o.name)+2)o.name=it.name;if(!o.s&&it.s)o.s=it.s;if(o.c==="CSE"&&it.c!=="CSE"&&it.name===o.name)o.c=it.c}
 function lgParse(text){const lines=text.split(/\n/).map(l=>l.trim()).filter(Boolean),out={items:[],date:null,store:null,loc:null};
@@ -1527,7 +1538,7 @@ async function lgRect(cv,geo){const R=(geo.rows||[]).filter(r=>!r.part).sort((p,
   return rows.map(r=>{const d=pick("desc",r.y).map(w=>w.t.replace(/^[|\[\]{}()_“”"'`~:;,!‘’]+|[|\[\]{}_“”"'`~:;,!‘’]+$/g,"")).filter(t=>t&&/[A-Za-z0-9]/.test(t)).join(" ").toUpperCase().replace(/\s+/g," ").trim();
     let c=null,sub=null;for(const w of pick("cs",r.y)){const u=lgUnit(w.t);if(u==="CSE"||u==="SLV"||u==="BOX"){c=u;break}}
     for(const w of pick("sub",r.y)){const u=lgUnit(w.t);if(u==="INR"||u==="SLV"||u==="BOX"){sub=u;break}}
-    return{no:r.no,cy:r.y,name:d,c:c||"CSE",s:sub,cf:!!c,sf:!!sub,colRead:true}})}
+    return{no:r.no,cy:r.y,name:lgFixName(d),c:c||"CSE",s:sub,cf:!!c,sf:!!sub,colRead:true}})}
 function lgLib(){return new Promise((res,rej)=>{if(window.Tesseract)return res();const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";sc.onload=()=>res();sc.onerror=()=>{sc.remove();rej(new Error("lib"))};document.head.appendChild(sc)})}
 async function lgImg(f){let b;try{b=await createImageBitmap(f,{imageOrientation:"from-image"})}catch(e){b=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error("img"));im.src=URL.createObjectURL(f)})}
   const w=b.width,h=b.height,k=Math.min(1.5,2000/Math.min(w,h)),cv=document.createElement("canvas");cv.width=Math.round(w*k);cv.height=Math.round(h*k);
@@ -1542,7 +1553,7 @@ async function lgScan(files){files=[...files];if(!files.length)return;if(!LGD)LG
     for(let i=0;i<files.length;i++){lgMsg="Page "+(i+1)+" of "+files.length;lgPass=0;lgOv(lgMsg,0);const cv=await lgImg(files[i]);await lgW.setParameters({tessedit_pageseg_mode:"4"});const r1=await lgW.recognize(cv,{},{text:true,tsv:true});lgPass=1;await lgW.setParameters({tessedit_pageseg_mode:"11"});const r2=await lgW.recognize(cv,{},{text:true,tsv:true});const P=lgCombine(r1.data.text,[r1.data.tsv,r2.data.tsv]);
       try{const geo={};lgWords(r2.data.tsv||"",geo);lgMsg="Page "+(i+1)+" of "+files.length+" · straightening";lgPass=1;lgOv(lgMsg,.9);const RR=await lgRect(cv,geo);
         if(RR)for(const x of RR){const o=P.items.find(q=>q.no===x.no);
-          if(o){if(lgNameScore(x.name)>=8&&lgNameScore(x.name)>=lgNameScore(o.name)-6)o.name=x.name;if(x.cf)o.c=x.c;if(x.sf){o.s=x.s;o.dash=false}}
+          if(o){if(lgNameScore(x.name)>=8&&lgNameScore(x.name)>lgNameScore(o.name))o.name=x.name;if(x.cf)o.c=x.c;if(x.sf){o.s=x.s;o.dash=false}}
           else if(/^\d{5}\/\d{3}$/.test(x.no))P.items.push(x)}
         P.items.sort((p,q)=>(p.cy??1e9)-(q.cy??1e9))}catch(err){}found+=P.items.length;if(!P.items.length)continue;
       if(P.date&&!LGD.items.length&&!LGD.editId)LGD.date=P.date;if(P.store)LGD.store=P.store;LGD.pages++;
