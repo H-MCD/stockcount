@@ -577,6 +577,7 @@ input::placeholder{color:var(--mute);opacity:.8}
 .lgdel{font-size:18px;padding:6px 8px}
 .lgpb{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:14px}.lgpb i{display:block;height:100%;width:0;background:var(--brand);transition:width .2s}
 .lgscan{margin:8px 0 4px}
+.lgpdfb{width:100%;margin:4px 0 6px}
 .list .it.swi{background:var(--card)!important}
 .lgdisc{display:block;margin:-4px auto 12px;color:var(--mute);font-size:14px;text-decoration:underline;padding:6px}
 </style>
@@ -1529,7 +1530,10 @@ function lgGrid(cv){const W=cv.width,Hh=cv.height,s=Math.min(1,1100/Math.max(W,H
       run.push(b);pg=pg*.5+(g/k)*.5}
     const sc=run.length-ins*2.5;if(sc>bestSc){bestSc=sc;rows=run}}
   if(rows.length<6)return null;
-  const top=rows[0],bot=rows[rows.length-1],cols=Vs.filter(v=>{const y1=yAt(top,v.c),y2=yAt(bot,v.c),x1=xAt(v,y1),x2=xAt(v,y2);return x1>0&&x2>0&&x1<w&&x2<w&&cover(v,true,y1,y2)>.6});
+  const top=rows[0],bot=rows[rows.length-1],cols=Vs.filter(v=>{const y1=yAt(top,v.c),y2=yAt(bot,v.c),x1=xAt(v,y1),x2=xAt(v,y2);if(!(x1>0&&x2>0&&x1<w&&x2<w))return false;if(cover(v,true,y1,y2)>.6)return true;
+    // a column line stops short of an extra row or two picked up above or below the table: it still counts if it runs
+    // the whole way through the middle rows
+    const n=rows.length;return n>=12&&cover(v,true,yAt(rows[3],v.c),yAt(rows[n-4],v.c))>.6});
   if(cols.length<4)return null;
   const S=1/s,P=(hl,vl)=>{const yy=(hl.b+hl.m*vl.b)/(1-hl.m*vl.m),xx=vl.b+vl.m*yy;return[xx*S,yy*S]};
   return{pts:rows.map(r=>cols.map(v=>P(r,v))),rows:rows.length-1,cols:cols.length-1}}
@@ -1545,7 +1549,12 @@ function lgTable(cv,gr){ // redraw the table flat, one cell at a time; blank out
         if(px>=0&&py>=0&&px<sw-1&&py<sh-1){const X0=px|0,Y0=py|0,fx=px-X0,fy=py-Y0,m=(Y0*sw+X0)*4,n=m+sw*4;g=(S[m]*(1-fx)+S[m+4]*fx)*(1-fy)+(S[n]*(1-fx)+S[n+4]*fx)*fy}}
       o[q]=o[q+1]=o[q+2]=g;o[q+3]=255}}}
   const t=document.createElement("canvas");t.width=W;t.height=H;t.getContext("2d").putImageData(out,0,0);return{cv:t,X,RH,R,C}}
-async function lgReadTable(cv){const gr=lgGrid(cv);if(!gr||gr.rows<5||gr.cols<5)return null;const T=lgTable(cv,gr);if(window.__lgDebug)window.__lgDebug.push(T.cv.toDataURL("image/jpeg",.8));
+async function lgReadTable(cv){
+  // the table finder is tuned for a page about 2000 px across: big photos (full-size iPhone camera) are shrunk first,
+  // otherwise it loses the right-hand columns and the sub units
+  const m=Math.min(cv.width,cv.height);if(m>2100){const k=2000/m,c=document.createElement("canvas");c.width=Math.round(cv.width*k);c.height=Math.round(cv.height*k);
+    const x=c.getContext("2d",{willReadFrequently:true});x.imageSmoothingQuality="high";x.drawImage(cv,0,0,c.width,c.height);cv=c}
+  const gr=lgGrid(cv);if(!gr||gr.rows<5||gr.cols<5)return null;const T=lgTable(cv,gr);if(window.__lgDebug)window.__lgDebug.push(T.cv.toDataURL("image/jpeg",.8));
   const cells=[];await lgW.setParameters({tessedit_pageseg_mode:"6"});
   let jw=0;for(let j=1;j<T.C;j++)if(T.X[j+1]-T.X[j]>T.X[jw+1]-T.X[jw])jw=j;
   for(let j=0;j<T.C;j++){const col=Array.from({length:T.R},()=>[]),boost=j>jw,sc=boost?3:1,CH=8;
@@ -1627,11 +1636,26 @@ async function lgImg(f){let b;try{b=await createImageBitmap(f,{imageOrientation:
 function lgOv(msg,p){let o=document.getElementById("lgov");if(!o){o=document.createElement("div");o.id="lgov";o.className="ov";o.innerHTML='<div class="dlg"><h3>Reading the sheet…</h3><p class="mute" id="lgmsg"></p><div class="lgpb"><i></i></div></div>';document.body.appendChild(o)}
   o.querySelector("#lgmsg").textContent=msg;o.querySelector(".lgpb i").style.width=Math.round((p||0)*100)+"%"}
 const lgOvOff=()=>{const o=document.getElementById("lgov");if(o)o.remove()};
-async function lgScan(files){files=[...files];if(!files.length)return;if(!LGD)LGD=lgNew();let added=0,found=0;
-  try{lgOv("Getting the reader ready. The first time can take a minute.",0);await lgLib();
-    if(!lgW)lgW=await Tesseract.createWorker("eng",1,{logger:m=>{if(m.status==="recognizing text")lgOv(lgMsg,(lgPass+m.progress)/2)}});
-    for(let i=0;i<files.length;i++){lgMsg="Page "+(i+1)+" of "+files.length;lgPass=0;lgOv(lgMsg,0);const cv=await lgImg(files[i]);await lgW.setParameters({tessedit_pageseg_mode:"4"});const r1=await lgW.recognize(cv,{},{text:true,tsv:true});lgPass=1;await lgW.setParameters({tessedit_pageseg_mode:"11"});const r2=await lgW.recognize(cv,{},{text:true,tsv:true});const P=lgCombine(r1.data.text,[r1.data.tsv,r2.data.tsv]);
-      let TB=null;try{lgMsg="Page "+(i+1)+" of "+files.length+" · finding the table";lgOv(lgMsg,.85);TB=await lgReadTable(cv)}catch(err){TB=null}
+/* PDF count sheets: a PDF straight from the system has the text inside it, so it is read exactly with no photo
+   reading; a scanned PDF (only pictures) is turned into images and read like a photo */
+function lgPdfLib(){return new Promise((res,rej)=>{if(window.pdfjsLib)return res();const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js";
+  sc.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";res()};sc.onerror=()=>{sc.remove();rej(new Error("lib"))};document.head.appendChild(sc)})}
+async function lgPdfText(pg){const tc=await pg.getTextContent();
+  const it=tc.items.filter(t=>t.str&&t.str.trim()).map(t=>({s:t.str,x:t.transform[4],y:t.transform[5],w:t.width||0,h:Math.abs(t.transform[3])||t.height||8}));
+  if(it.length<10)return null;it.sort((p,q)=>q.y-p.y||p.x-q.x);const L=[];
+  for(const t of it){let l=L.find(l=>Math.abs(l.y-t.y)<Math.max(1.5,t.h*.4));if(!l){l={y:t.y,w:[]};L.push(l)}l.w.push(t)}
+  L.sort((p,q)=>q.y-p.y);
+  const text=L.map(l=>{l.w.sort((p,q)=>p.x-q.x);let o="",e=null;for(const t of l.w){if(e!=null&&t.x-e>t.h*.2&&!/\s$/.test(o)&&!/^\s/.test(t.s))o+=" ";o+=t.s;e=t.x+t.w}return o}).join("\n");
+  const P=lgParse(text);if(!P.items.length)return null;
+  for(const x of P.items)x.dash=!x.s;   // the text is exact: no sub unit word means the row has none
+  return P}
+async function lgPdfImg(pg){const v=pg.getViewport({scale:1}),k=Math.min(4,2400/Math.min(v.width,v.height)),vp=pg.getViewport({scale:k}),c=document.createElement("canvas");
+  c.width=Math.round(vp.width);c.height=Math.round(vp.height);const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);
+  await pg.render({canvasContext:x,viewport:vp}).promise;const b=await new Promise(r=>c.toBlob(r,"image/png"));c.width=c.height=0;return b}
+async function lgOcr(cv){if(!window.Tesseract){lgOv("Getting the reader ready. The first time can take a minute.",0);await lgLib()}
+  if(!lgW)lgW=await Tesseract.createWorker("eng",1,{logger:m=>{if(m.status==="recognizing text")lgOv(lgMsg,(lgPass+m.progress)/2)}});
+  const n=lgMsg;lgPass=0;lgOv(lgMsg,0);await lgW.setParameters({tessedit_pageseg_mode:"4"});const r1=await lgW.recognize(cv,{},{text:true,tsv:true});lgPass=1;await lgW.setParameters({tessedit_pageseg_mode:"11"});const r2=await lgW.recognize(cv,{},{text:true,tsv:true});const P=lgCombine(r1.data.text,[r1.data.tsv,r2.data.tsv]);
+      let TB=null;try{lgMsg=n+" · finding the table";lgOv(lgMsg,.85);TB=await lgReadTable(cv)}catch(err){TB=null}
       if(TB){const rowsWithNo=TB.filter(t=>t.no);
         for(const t of rowsWithNo){let o=P.items.find(q=>q.no===t.no);if(!o){o={no:t.no,name:"",c:"CSE",s:null,n:1};P.items.push(o)}o.row=t.row;
           if(lgNameScore(t.name)>=8)o.name=t.name;if(t.c)o.c=t.c;if(t.s){o.s=t.s;o.dash=false}else if(t.sEmpty){o.s=null;o.dash=true}}
@@ -1645,11 +1669,21 @@ async function lgScan(files){files=[...files];if(!files.length)return;if(!LGD)LG
         const ref=P.items.filter(q=>q.row!=null&&q.cy!=null);
         if(ref.length)for(const x of P.items.filter(q=>q.row==null&&q.cy!=null)){let b=ref[0];for(const q of ref)if(Math.abs(q.cy-x.cy)<Math.abs(b.cy-x.cy))b=q;x.row=b.row+(x.cy>=b.cy?.5:-.5);x.rowEst=1}
         P.items.sort((p,q)=>(p.row??1e9)-(q.row??1e9)||(p.cy??1e9)-(q.cy??1e9))}
-      if(!TB)try{const geo={};lgWords(r2.data.tsv||"",geo);lgMsg="Page "+(i+1)+" of "+files.length+" · straightening";lgPass=1;lgOv(lgMsg,.9);const RR=await lgRect(cv,geo);
+      if(!TB)try{const geo={};lgWords(r2.data.tsv||"",geo);lgMsg=n+" · straightening";lgPass=1;lgOv(lgMsg,.9);const RR=await lgRect(cv,geo);
         if(RR)for(const x of RR){const o=P.items.find(q=>q.no===x.no);
           if(o){if(lgNameScore(x.name)>=8&&lgNameScore(x.name)>=lgNameScore(o.name)-6)o.name=x.name;if(x.cf)o.c=x.c;if(x.sf){o.s=x.s;o.dash=false}}
           else if(/^\d{5}\/\d{3}$/.test(x.no))P.items.push(x)}
-        P.items.sort((p,q)=>(p.cy??1e9)-(q.cy??1e9))}catch(err){}found+=P.items.length;if(!P.items.length)continue;
+        P.items.sort((p,q)=>(p.cy??1e9)-(q.cy??1e9))}catch(err){}
+  return P}
+async function lgScan(files){files=[...files];if(!files.length)return;if(!LGD)LGD=lgNew();let added=0,found=0;
+  try{const pages=[];
+    for(const f of files){if(/pdf/i.test(f.type||"")||/\.pdf$/i.test(f.name||"")){lgOv("Opening the PDF…",0);await lgPdfLib();
+        const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;for(let n=1;n<=pdf.numPages;n++)pages.push({pdf,n})}
+      else pages.push({file:f})}
+    for(let i=0;i<pages.length;i++){const G=pages[i];lgMsg="Page "+(i+1)+" of "+pages.length;lgOv(lgMsg,i/pages.length);let P=null;
+      if(G.pdf){const pg=await G.pdf.getPage(G.n);P=await lgPdfText(pg);if(!P)G.file=await lgPdfImg(pg);pg.cleanup()}
+      if(!P)P=await lgOcr(await lgImg(G.file));
+      found+=P.items.length;if(!P.items.length)continue;
       if(P.date&&!LGD.items.length&&!LGD.editId)LGD.date=P.date;if(P.store)LGD.store=P.store;LGD.pages++;
       for(const x of P.items){if(LGD.items.some(y=>y.no===x.no))continue;const c=LGCAT[x.no]&&LGCAT[x.no].f?LGCAT[x.no]:null;
         const it={no:x.no,name:c?c.name:(lgNameScore(x.name)>=8?x.name:"? Unreadable – fix name"),loc:P.loc||(c&&c.loc)||("Page "+LGD.pages),u:c?Object.assign({},c.u):{c:x.c,s:x.s||(x.dash?null:"INR"),n:"IN"}};LGD.items.push(it);added++}}
@@ -1659,13 +1693,15 @@ async function lgScan(files){files=[...files];if(!files.length)return;if(!LGD)LG
   if(!found)await modal("No items found",{ok:"OK",no:"Close",msg:"Couldn’t find any items in that photo. Take it straight on, in good light, with the whole page in view."});
   else if(!added)await modal("Already on your list",{ok:"OK",no:"Close",msg:"All "+found+" items on that page are already in this count."});
   if(LGD)go("lenter");else render()}
-const lgFile=document.createElement("input");lgFile.type="file";lgFile.accept="image/*";lgFile.multiple=true;lgFile.hidden=true;document.body.appendChild(lgFile);
+const lgFile=document.createElement("input");lgFile.type="file";lgFile.accept="image/*,application/pdf,.pdf";lgFile.multiple=true;lgFile.hidden=true;document.body.appendChild(lgFile);
 lgFile.addEventListener("change",()=>{const f=lgFile.files;lgScan(f).finally(()=>{lgFile.value=""})});
+const lgPdf=document.createElement("input");lgPdf.type="file";lgPdf.accept="application/pdf,.pdf";lgPdf.hidden=true;document.body.appendChild(lgPdf);
+lgPdf.addEventListener("change",()=>{const f=lgPdf.files;lgScan(f).finally(()=>{lgPdf.value=""})});
 function lgRender(){let h="";
   if(view==="large"){
-    h=`<button class="back" data-go="home">← Home</button><div class="eye">Scan a count sheet</div><h1>Large counts</h1><p class="mute">Take a photo of a printed count sheet. The app reads the printed item list and makes a count page for you to fill in.</p>`;
+    h=`<button class="back" data-go="home">← Home</button><div class="eye">Scan a count sheet</div><h1>Large counts</h1><p class="mute">Take a photo of a printed count sheet, or upload the count sheet PDF (all pages at once). The app reads the printed item list and makes a count page for you to fill in.</p>`;
     if(LGD&&LGD.items.length)h+=`<button class="card home" data-lgopen="1"><span class="b">${svg("list",24)}</span><span>${LGD.editId?"Continue editing":"Continue count"}<small>${lgCounted(LGD)} of ${LGD.items.length} counted · ${LGD.pages} page${LGD.pages===1?"":"s"}</small></span><span class="arr">→</span></button><button class="lgdisc" data-lgdisc="1">Discard this ${LGD.editId?"edit":"count"}</button>`;
-    h+=`<button class="pri lgscan" data-lgscan="1">📷 Scan ${LGD&&LGD.items.length?"another page":"a page"}</button>`;
+    h+=`<button class="pri lgscan" data-lgscan="1">📷 Scan ${LGD&&LGD.items.length?"another page":"a page"}</button><button class="ghost lgpdfb" data-lgpdf="1">📄 Upload the PDF</button>`;
     h+=`<h2>Saved large counts</h2>`+(LGS.length?`<div class="list">${LGS.map(x=>`<div class="swr" data-sid="${x.id}"><button class="swd" data-lgdelsess="${x.id}" aria-label="Delete">Delete</button><div class="it swi" data-lgview="${x.id}" style="cursor:pointer"><div><div>${nice(x.date)}</div><div class="mute" style="font-weight:400;font-size:14px">${lgCounted(x)} of ${x.items.length} counted</div></div><span class="chk" style="color:var(--mute)">→</span></div></div>`).join("")}</div><p class="mute" style="font-size:13px;margin-top:8px">Swipe a count left to delete it.</p>`:`<p class="mute">None saved yet.</p>`);
   }else if(view==="lenter"){
     if(!LGD){view="large";return lgRender()}const d=LGD;
@@ -1702,10 +1738,11 @@ async function lgCancel(){const b=LGD&&LGD.editId;
   LGD=null;lgFix=false;lgSaveAll();go(b?"ldetail":"large",b)}
 document.addEventListener("click",e=>{if(view!=="lenter")return;const b=e.target.closest&&e.target.closest("#rad [data-act]");if(!b)return;
   e.stopPropagation();e.preventDefault();radHide();if(b.dataset.act==="save")lgSave();else lgCancel()},true);
-document.addEventListener("click",async e=>{const t=e.target.closest&&e.target.closest("[data-lgscan],[data-lgopen],[data-lgview],[data-lgfix],[data-lgdel],[data-lgadd],[data-lgedit],[data-lgdelsess],[data-lgdisc]");if(!t)return;const D=t.dataset;
+document.addEventListener("click",async e=>{const t=e.target.closest&&e.target.closest("[data-lgscan],[data-lgpdf],[data-lgopen],[data-lgview],[data-lgfix],[data-lgdel],[data-lgadd],[data-lgedit],[data-lgdelsess],[data-lgdisc]");if(!t)return;const D=t.dataset;
   if(D.lgview&&(Date.now()-swSupp<350||t.classList.contains("open")))return;
   if(D.lgdisc){if(await modal(LGD&&LGD.editId?"Discard your changes?":"Discard this count?",{ok:"Discard",msg:LGD&&LGD.editId?"The saved count stays as it was.":"The scanned list and any numbers will be cleared."})){LGD=null;lgFix=false;lgSaveAll();render()}return}
   if(D.lgscan){lgFile.click();return}
+  if(D.lgpdf){lgPdf.click();return}
   if(D.lgopen){go("lenter");return}
   if(D.lgview){go("ldetail",D.lgview);return}
   if(D.lgfix){lgFix=!lgFix;render();return}
