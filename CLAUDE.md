@@ -89,6 +89,8 @@ re-asking. Keep it up to date whenever a decision or feature changes.
   unit word was actually read. Owner chose "improve the free reader" over Claude/AI reading.
   On the compressed test photos: clean 32/33, names 27, units 23; written 33/33, names 31, units 23.
   Real phone photos are ~2× sharper — ask the owner for full-size files (Share → Save to Files → attach) to tune.
+- **Rejected (1 Dec): a word list / dictionary to fix names.** Owner: the item names change all the time, the sheet
+  was just a sample — names must come from the page only, no guessing from a fixed list.
 - Sub unit: if a row reaches "IN" with no INR/SLV seen → none; if unknown → INR (most rows have INR).
 - Test harness idea: score against the true contents of page 1 (33 items) — see the conversation of 30 Nov.
   On the owner's clean photo (sent compressed, 1512 px wide): 29–33/33 items, ~26–31 names, ~2/3 units right.
