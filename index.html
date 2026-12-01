@@ -1530,7 +1530,7 @@ async function lgRect(cv,geo){const R=(geo.rows||[]).filter(r=>!r.part).sort((p,
     return{no:r.no,cy:r.y,name:d,c:c||"CSE",s:sub,cf:!!c,sf:!!sub,colRead:true}})}
 function lgLib(){return new Promise((res,rej)=>{if(window.Tesseract)return res();const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";sc.onload=()=>res();sc.onerror=()=>{sc.remove();rej(new Error("lib"))};document.head.appendChild(sc)})}
 async function lgImg(f){let b;try{b=await createImageBitmap(f,{imageOrientation:"from-image"})}catch(e){b=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error("img"));im.src=URL.createObjectURL(f)})}
-  const w=b.width,h=b.height,k=Math.min(1.5,2000/Math.min(w,h)),cv=document.createElement("canvas");cv.width=Math.round(w*k);cv.height=Math.round(h*k);
+  const w=b.width,h=b.height,k=Math.min(1.5,Math.min(Math.max(Math.min(w,h),2000),2600)/Math.min(w,h)),cv=document.createElement("canvas");cv.width=Math.round(w*k);cv.height=Math.round(h*k);
   const x=cv.getContext("2d",{willReadFrequently:true});x.drawImage(b,0,0,cv.width,cv.height);
   const id=x.getImageData(0,0,cv.width,cv.height),d=id.data;for(let i=0;i<d.length;i+=4){const g=d[i]*.299+d[i+1]*.587+d[i+2]*.114;d[i]=d[i+1]=d[i+2]=g}x.putImageData(id,0,0);return cv}
 function lgOv(msg,p){let o=document.getElementById("lgov");if(!o){o=document.createElement("div");o.id="lgov";o.className="ov";o.innerHTML='<div class="dlg"><h3>Reading the sheet…</h3><p class="mute" id="lgmsg"></p><div class="lgpb"><i></i></div></div>';document.body.appendChild(o)}

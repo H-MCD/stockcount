@@ -62,7 +62,7 @@ re-asking. Keep it up to date whenever a decision or feature changes.
   Unit columns like CSE / INR / SLV / BOX / IN). **Only the printed text is read** — he writes/enters the numbers in
   the app, not on paper. No handwriting OCR, no AI/API.
 - OCR: tesseract.js 5.1.1 loaded on first scan from jsdelivr (`lgLib`), English, page mode 4. Photo is scaled
-  (short side ~2000 px) and greyed (`lgImg`). `lgParse` finds rows by item number (`50463/935`), the description,
+  (short side up to 2600 px, small photos enlarged up to 1.5×) and greyed (`lgImg`). `lgParse` finds rows by item number (`50463/935`), the description,
   the units (fuzzy: `lgUnit`), the page's location title (e.g. "Stock Room"), date and store.
 - Views: `large` (scan button, continue draft, saved list), `lenter` (the "temp count" page: date, Add page,
   Fix list, search, one card per item with a box per unit + "+" add), `ldetail` (saved count, Edit / Delete).
