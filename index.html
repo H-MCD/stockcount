@@ -1585,14 +1585,22 @@ async function lgReadTable(cv){
   // otherwise it loses the right-hand columns and the sub units
   const m=Math.min(cv.width,cv.height);if(m>2100){const k=2000/m,c=document.createElement("canvas");c.width=Math.round(cv.width*k);c.height=Math.round(cv.height*k);
     const x=c.getContext("2d",{willReadFrequently:true});x.imageSmoothingQuality="high";x.drawImage(cv,0,0,c.width,c.height);cv=c}
-  const gr=lgGrid(cv);if(!gr||gr.rows<5||gr.cols<5)return null;const T=lgTable(cv,gr);if(window.__lgDebug)window.__lgDebug.push(T.cv.toDataURL("image/jpeg",.8));
-  const cells=[];await lgW.setParameters({tessedit_pageseg_mode:"6"});
-  let jw=0;for(let j=1;j<T.C;j++)if(T.X[j+1]-T.X[j]>T.X[jw+1]-T.X[jw])jw=j;
-  for(let j=0;j<T.C;j++){const col=Array.from({length:T.R},()=>[]),boost=j>jw,sc=boost?3:1,CH=8;
+  const gr=lgGrid(cv);if(!gr||gr.rows<5||gr.cols<5)return null;const T=lgTable(cv,gr);if(window.__lgDebug){window.__lgDebug.push(T.cv.toDataURL("image/png"));window.__lgT={X:T.X,RH:T.RH,R:T.R,C:T.C}}
+  const cells=[];let jw=0;for(let j=1;j<T.C;j++)if(T.X[j+1]-T.X[j]>T.X[jw+1]-T.X[jw])jw=j;
+  const tessCol=async j=>{const col=Array.from({length:T.R},()=>[]),boost=j>jw,sc=boost?3:1,CH=8;await lgW.setParameters({tessedit_pageseg_mode:"6"});
     // read the column a few rows at a time (tall thin strips confuse the reader)
     for(let r0=0;r0<T.R;r0+=CH){const n=Math.min(CH,T.R-r0),x=T.X[j],raw=lgCrop(T.cv,x,r0*T.RH,T.X[j+1]-x,n*T.RH),c=lgBoost(raw,sc,T.RH,boost),r=await lgW.recognize(c,{},{tsv:true});
       for(const ln of (r.data.tsv||"").split("\n")){const q=ln.split("\t");if(q.length<12||q[0]!=="5")continue;const t=q.slice(11).join(" ").trim();if(!t)continue;const i=r0+Math.floor((+q[7]+(+q[9])/2)/sc/T.RH);if(i>=r0&&i<r0+n)col[i].push([+q[6],t])}}
-    cells.push(col.map(ws=>ws.sort((p,q)=>p[0]-q[0]).map(w=>w[1]).join(" ").trim()))}
+    return col.map(ws=>ws.sort((p,q)=>p[0]-q[0]).map(w=>w[1]).join(" ").trim())};
+  const PD=await lgPaddle();
+  // the Paddle reader reads every cell (best for item numbers and units); the item names are also read the old way,
+  // which keeps the spaces and small dots better, and the better of the two is used per row
+  if(PD){for(let j=0;j<T.C;j++){const col=[];for(let i=0;i<T.R;i++){const x=T.X[j],c=lgCrop(T.cv,x,i*T.RH,T.X[j+1]-x,T.RH);col.push(c.width<6?"":lgFixWide((await lgRec(c)).t));if(!(i%6))lgOv(lgMsg.replace(/ · .*/,"")+" · reading the table",.86+.12*(j*T.R+i)/(T.C*T.R))}
+      // unit columns: handwriting in a cell can swamp the printed word for Paddle, so where it found no unit word the
+      // old reader's go at that cell (enlarged, black-and-white) is used instead
+      if(j>jw){const hasU=t=>t.split(/\s+/).some(w=>lgUnit(w));if(col.some(t=>!hasU(t))){const tc=await tessCol(j);for(let i=0;i<T.R;i++)if(!hasU(col[i])&&hasU(tc[i]))col[i]=tc[i]}}
+      cells.push(col)}}
+  else for(let j=0;j<T.C;j++)cells.push(await tessCol(j));
   if(window.__lgDebug)window.__lgCells=cells;
   // which column is which, by what's in it (a missed ruled line just merges two columns)
   const NO=/([0-9S$](?: ?[0-9S$]){4}) ?[\/,|]? ?([0-9]{3})/,cnt=f=>cells.map(col=>col.filter(f).length),best=(arr,from,to)=>{let j=-1,v=0;for(let q=from;q<to;q++)if(arr[q]>v){v=arr[q];j=q}return[j,v]};
@@ -1601,16 +1609,24 @@ async function lgReadTable(cv){
   const [ju]=best(cnt(t=>{const k=toks(t);return k.length&&lgUnit(k[k.length-1])==="IN"}),jn+1,T.C);
   const [jc]=best(cnt(t=>toks(t).some(isCase)),jn+1,ju>0?ju:T.C);if(jc<0)return null;
   const st=cnt(t=>/^A[a-z]{3,6}$/i.test((toks(t)[0]||"").replace(/[^A-Za-z]/g,"")))[jn+1]>T.R*.3?jn+1:jn,descCols=[];for(let q=st+1;q<jc;q++)descCols.push(q);
+  const tdesc={};if(PD)for(const q of (descCols.length?descCols:[jc]))tdesc[q]=await tessCol(q);
   return cells[jn].map((t,i)=>{const m=t.replace(/\$/g,"5").match(NO);const no=m?m[1].replace(/ /g,"").replace(/S/g,"5")+"/"+m[2]:null;
     let dt=descCols.map(q=>cells[q][i]).join(" ");if(st===jn)dt=dt.replace(/^.*?\bA[a-z]{3,6}\b/,"");
     const ctoks=toks(cells[jc][i]);let ci=ctoks.findIndex(isCase);if(!descCols.length&&ci>0)dt=ctoks.slice(0,ci).join(" ");
-    const name=dt.replace(/^[^A-Za-z0-9.]+|[^A-Za-z0-9.)]+$/g,"").replace(/\s+/g," ").toUpperCase().trim();
+    const clean=d=>d.replace(/^[^A-Za-z0-9.]+|[^A-Za-z0-9.)]+$/g,"").replace(/\s+/g," ").toUpperCase().trim();let name=clean(dt);
+    if(PD){let td=descCols.length?descCols.map(q=>tdesc[q][i]).join(" "):"";if(st===jn)td=td.replace(/^.*?\bA[a-z]{3,6}\b/,"");
+      if(!descCols.length){const tt=toks(tdesc[jc][i]),k=tt.findIndex(isCase);if(k>0)td=tt.slice(0,k).join(" ")}
+      let tn=clean(td);
+      // same letters apart from look-alikes (S/5, O/0, I/1, B/8, Z/2): take Paddle's character, keep the old reader's spaces
+      const a=tn.replace(/[^A-Z0-9]/g,""),b=name.replace(/[^A-Z0-9]/g,""),LA={S:"5",5:"S",O:"0",0:"O",I:"1",1:"I",L:"1",B:"8",8:"B",Z:"2",2:"Z",G:"6",6:"G"};
+      if(a.length===b.length&&a!==b&&[...a].every((c,k)=>c===b[k]||LA[c]===b[k])){let k=0;tn=[...tn].map(c=>/[A-Z0-9]/.test(c)?b[k++]:c).join("")}
+      if(lgNameScore(tn)>=8&&!(b.length>a.length+2&&b.includes(a)))name=tn}   // the old reader only caught part of it: keep Paddle's
     const cu=ci>=0?lgUnit(ctoks[ci]):null;
     // sub unit: the rest of the case cell, then the columns up to the unit column (minus a final "IN")
-    let rest=(ci>=0?ctoks.slice(ci+1):[]);for(let q=jc+1;q<(ju>0?ju+1:T.C);q++)rest=rest.concat(toks(cells[q][i]));
+    let rest=(ci>=0?ctoks.slice(ci+1):[]);for(let q=jc+1;q<(PD&&T.C>jc+2?jc+2:ju>0?ju+1:T.C);q++)rest=rest.concat(toks(cells[q][i]));
     if(rest.length&&lgUnit(rest[rest.length-1])==="IN")rest.pop();
     let su=null;for(const w of rest){const u=lgUnit(w);if(u==="INR"||u==="SLV"||u==="BOX"){su=u;break}}
-    return{no,row:i,name,c:cu,s:su,sEmpty:!su&&rest.join("").replace(/[^A-Za-z]/g,"").length<2}})}
+    return{no,row:i,name,c:cu,s:su,sEmpty:!su&&(PD?(!rest.join("").trim()||/^[\s.·•\-—–_~=:,|]+$/.test(rest.join(""))):rest.join("").replace(/[^A-Za-z0-9+]/g,"").length<2)}})}
 function lgBoost(c,sc,rh,bin){ // enlarge, even out the light, make it black-and-white, wipe ruled-line leftovers
   const w=Math.round(c.width*sc),h=Math.round(c.height*sc),u=document.createElement("canvas");u.width=w;u.height=h;const x=u.getContext("2d",{willReadFrequently:true});x.imageSmoothingQuality="high";x.drawImage(c,0,0,w,h);
   const id=x.getImageData(0,0,w,h),d=id.data,g=new Float32Array(w*h);for(let i=0;i<w*h;i++)g[i]=d[i*4];
@@ -1660,6 +1676,24 @@ async function lgRect(cv,geo){const R=(geo.rows||[]).filter(r=>!r.part).sort((p,
     for(const w of pick("sub",r.y)){const u=lgUnit(w.t);if(u==="INR"||u==="SLV"||u==="BOX"){sub=u;break}}
     return{no:r.no,cy:r.y,name:d,c:c||"CSE",s:sub,cf:!!c,sf:!!sub,colRead:true}})}
 function lgLib(){return new Promise((res,rej)=>{if(window.Tesseract)return res();const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";sc.onload=()=>res();sc.onerror=()=>{sc.remove();rej(new Error("lib"))};document.head.appendChild(sc)})}
+/* Paddle reader (4 Dec): a small free open-source text reader (PP-OCRv4, ~21 MB, downloaded once and kept by the
+   browser) that reads each table cell after the table finder has straightened it. Runs on the phone; the photo never
+   leaves it. If it can't load, the old reader is used. */
+const ORT="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.17.3/dist/",PDM="https://cdn.jsdelivr.net/npm/@gutenye/ocr-models@1.4.2/assets/";
+let lgPd=null,lgPdFail=false;
+async function lgPaddle(){if(lgPd||lgPdFail)return lgPd;try{lgOv("Getting the better reader ready (about 20 MB, only the first time)…",.86);
+  if(!window.ort)await new Promise((res,rej)=>{const sc=document.createElement("script");sc.src=ORT+"ort.wasm.min.js";sc.onload=res;sc.onerror=()=>{sc.remove();rej(new Error("ort"))};document.head.appendChild(sc)});
+  ort.env.wasm.wasmPaths=ORT;ort.env.wasm.numThreads=1;
+  const [m,d]=await Promise.all([fetch(PDM+"ch_PP-OCRv4_rec_infer.onnx").then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}),fetch(PDM+"ppocr_keys_v1.txt").then(r=>r.text())]);
+  const ss=await ort.InferenceSession.create(m,{executionProviders:["wasm"]});lgPd={ss,dict:[...d.split("\n")," "]}}catch(e){lgPdFail=true;lgPd=null}return lgPd}
+async function lgRec(c){ // one small picture of text -> its text
+  const P=lgPd,H=48,W=Math.max(16,Math.min(1600,Math.round(c.width*H/c.height))),t=document.createElement("canvas");t.width=W;t.height=H;
+  const x=t.getContext("2d",{willReadFrequently:true});x.fillStyle="#fff";x.fillRect(0,0,W,H);x.drawImage(c,0,0,W,H);const d=x.getImageData(0,0,W,H).data,n=W*H,f=new Float32Array(3*n);
+  for(let i=0;i<n;i++){f[i]=(d[i*4+2]/255-.5)/.5;f[n+i]=(d[i*4+1]/255-.5)/.5;f[2*n+i]=(d[i*4]/255-.5)/.5}
+  const o=await P.ss.run({[P.ss.inputNames[0]]:new ort.Tensor("float32",f,[1,3,H,W])}),y=o[P.ss.outputNames[0]],T=y.dims[1],K=y.dims[2],v=y.data;
+  let s="",last=0,cs=0,cn=0;for(let i=0;i<T;i++){let b=0,bv=-1;for(let k=0;k<K;k++)if(v[i*K+k]>bv){bv=v[i*K+k];b=k}if(b&&b!==last){s+=P.dict[b-1]||"";cs+=bv;cn++}last=b}
+  return{t:s.trim(),p:cn?cs/cn:0}}
+const lgFixWide=t=>t.replace(/[\uFF01-\uFF5E]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[，]/g,",").replace(/[。]/g,".").replace(/[\u3000]/g," ");
 async function lgImg(f){let b;try{b=await createImageBitmap(f,{imageOrientation:"from-image"})}catch(e){b=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error("img"));im.src=URL.createObjectURL(f)})}
   const w=b.width,h=b.height,k=Math.min(1.5,Math.min(Math.max(Math.min(w,h),2000),2600)/Math.min(w,h)),cv=document.createElement("canvas");cv.width=Math.round(w*k);cv.height=Math.round(h*k);
   const x=cv.getContext("2d",{willReadFrequently:true});x.drawImage(b,0,0,cv.width,cv.height);
@@ -1689,13 +1723,17 @@ async function lgOcr(cv){if(!window.Tesseract){lgOv("Getting the reader ready. T
       let TB=null;try{lgMsg=n+" · finding the table";lgOv(lgMsg,.85);TB=await lgReadTable(cv)}catch(err){TB=null}
       if(TB){const rowsWithNo=TB.filter(t=>t.no);
         for(const t of rowsWithNo){let o=P.items.find(q=>q.no===t.no);if(!o){o={no:t.no,name:"",c:"CSE",s:null,n:1};P.items.push(o)}o.row=t.row;
-          if(lgNameScore(t.name)>=8)o.name=t.name;if(t.c)o.c=t.c;if(t.s){o.s=t.s;o.dash=false}else if(t.sEmpty){o.s=null;o.dash=true}}
+          if(lgNameScore(t.name)>=8)o.name=t.name;if(t.c)o.c=t.c;if(t.s){o.s=t.s;o.dash=false}else if(t.sEmpty){o.s=null;o.dash=true}else if(lgPd)o.dash=false}
         // the table gives every row its true number; a leftover from the rough readings that is just a misread of one of
         // those rows (1–2 characters off, or a half-read "50256/???") would be the same row twice, so it goes
         if(rowsWithNo.length>=TB.length*.6){const tn=rowsWithNo.map(t=>t.no),dif=(a,b)=>{if(a.length!==b.length)return 9;let d=0;for(let k=0;k<a.length;k++)if(a[k]!==b[k])d++;return d};
-          for(const x of P.items.filter(q=>q.row==null&&!/\?/.test(q.no)&&(q.n||1)>=2)){const t=P.items.find(q=>q.row!=null&&dif(q.no,x.no)<=2&&q.no!==x.no&&(q.n||1)<2);
+          // only ever the same row: where a leftover sits on the photo says which table row it could be a misread of
+          // (a 2-character match anywhere once swallowed a real item, LID-.4L/.5L COLD CUP vs CUP-.2L COURTESY INR)
+          const ref0=P.items.filter(q=>q.row!=null&&q.cy!=null),er=x=>{if(x.cy==null||!ref0.length)return null;let b=ref0[0];for(const q of ref0)if(Math.abs(q.cy-x.cy)<Math.abs(b.cy-x.cy))b=q;return b.row+(x.cy>=b.cy?.5:-.5)},
+            near=(t,x)=>{const r=er(x);return r==null?dif(t.no,x.no)<=1:Math.abs(r-t.row)<=1};
+          for(const x of P.items.filter(q=>q.row==null&&!/\?/.test(q.no)&&(q.n||1)>=2)){const t=P.items.find(q=>q.row!=null&&dif(q.no,x.no)<=2&&q.no!==x.no&&(q.n||1)<2&&near(q,x));
             if(t){t.no=x.no;x.gone=1}}   // the rough readings agreed on a number the table misread: trust them
-          P.items=P.items.filter(x=>!x.gone&&(x.row!=null||!P.items.some(t=>t.row!=null&&(dif(t.no,x.no)<=2||(/\?/.test(x.no)&&t.no.startsWith(x.no.slice(0,6)))))))}
+          P.items=P.items.filter(x=>!x.gone&&(x.row!=null||!P.items.some(t=>t.row!=null&&near(t,x)&&(dif(t.no,x.no)<=2||(/\?/.test(x.no)&&t.no.startsWith(x.no.slice(0,6)))))))}
         // an item the table didn't read (no row) goes next to the table row it sits beside on the photo, not to the end
         const ref=P.items.filter(q=>q.row!=null&&q.cy!=null);
         if(ref.length)for(const x of P.items.filter(q=>q.row==null&&q.cy!=null)){let b=ref[0];for(const q of ref)if(Math.abs(q.cy-x.cy)<Math.abs(b.cy-x.cy))b=q;x.row=b.row+(x.cy>=b.cy?.5:-.5);x.rowEst=1}
