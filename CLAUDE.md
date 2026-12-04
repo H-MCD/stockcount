@@ -106,6 +106,18 @@ re-asking. Keep it up to date whenever a decision or feature changes.
   takes PDFs). pdf.js 3.11.174 from jsdelivr (`lgPdfLib`). A PDF with real text (from the system) is read exactly from
   its text, no OCR (`lgPdfText` → `lgParse`, all pages at once, instant). A scanned PDF (pictures only) is rendered
   per page (`lgPdfImg`) and read like a photo (`lgOcr`). Big photos are shrunk to ~2000 px before the table finder.
+- **Paddle reader (4 Dec, branch `paddle`, owner asked for "a small open source AI"):** PP-OCRv4 recognition model
+  (`ch_PP-OCRv4_rec_infer.onnx` 10.8 MB from `@gutenye/ocr-models@1.4.2` on jsdelivr) run with onnxruntime-web 1.17.3
+  (wasm, 1 thread, ~10 MB) — ~21 MB downloaded once, cached by the browser; fails → old reader (`lgPdFail`).
+  `lgPaddle` loads, `lgRec(canvas)` reads one cell (48 px high, BGR, (x/255-.5)/.5, CTC decode). In `lgReadTable`
+  Paddle reads every table cell; names are still also read by tesseract (`tessCol`) because Paddle drops spaces/dots:
+  tesseract name wins unless it's a fragment of Paddle's, and look-alike letters (S/5, O/0…) take Paddle's char.
+  Unit cells with no unit word fall back to tesseract's reading. Sub unit = the column right after the case column only;
+  empty only if blank or dots/dashes (handwriting digits ≠ empty → INR default).
+  Results: clean photos 33/33 items, 33 names, 33 units (was 32/31); written-on 33, 29 names, 28 units (was 29/25-26).
+  Also fixed (all readers): a rough-reading leftover is only treated as a misread of a table row if it sits next to
+  that row on the photo (a 2-character match anywhere had swallowed the real LID-.4L/.5L COLD CUP).
+  Test: /tmp/t46.py routes the CDN files to local copies (/tmp/pocr).
 - **Rejected (1 Dec): a word list / dictionary to fix names.** Owner: the item names change all the time, the sheet
   was just a sample — names must come from the page only, no guessing from a fixed list.
 - Sub unit: if a row reaches "IN" with no INR/SLV seen → none; if unknown → INR (most rows have INR).
