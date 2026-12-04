@@ -1761,9 +1761,18 @@ async function lgScan(files){files=[...files];if(!files.length)return;if(!LGD)LG
   lgOvOff();if(!LGD.items.length)LGD=null;lgSaveAll();
   if(!found)await modal("No items found",{ok:"OK",no:"Close",msg:"Couldn’t find any items in that photo. Take it straight on, in good light, with the whole page in view."});
   else if(!added)await modal("Already on your list",{ok:"OK",no:"Close",msg:"All "+found+" items on that page are already in this count."});
-  if(LGD)go("lenter");else render()}
+  if(LGD)go("lenter");else render();
+  if(LGD&&files.length===1&&!/pdf/i.test((files[0].type||"")+(files[0].name||"")))lgNext(added)}
+/* keep scanning: after one photo, offer the camera again for the next page. The file picker is opened straight from
+   the button tap (iPhone only allows it from a tap) */
+function lgNext(added){const d=document.createElement("div");d.className="ov";
+  d.innerHTML=`<div class="dlg"><h3>${added?"Page "+LGD.pages+" added":"Next page?"}</h3><p class="mute">${added?added+" item"+(added===1?"":"s")+" read · ":""}${LGD.items.length} in this count so far. Scan the next page?</p><div class="btns"><button class="ghost" data-x="0">Done</button><button class="pri" data-x="1">📷 Next page</button></div></div>`;
+  document.body.appendChild(d);d.onclick=e=>{const x=e.target.closest("[data-x]");if(!x&&e.target!==d)return;d.remove();if(x&&x.dataset.x==="1")lgCam.click()}}
 const lgFile=document.createElement("input");lgFile.type="file";lgFile.accept="image/*,application/pdf,.pdf";lgFile.multiple=true;lgFile.hidden=true;document.body.appendChild(lgFile);
 lgFile.addEventListener("change",()=>{const f=lgFile.files;lgScan(f).finally(()=>{lgFile.value=""})});
+// "Next page" opens the camera straight away (no Photo Library / Files menu)
+const lgCam=document.createElement("input");lgCam.type="file";lgCam.accept="image/*";lgCam.setAttribute("capture","environment");lgCam.hidden=true;document.body.appendChild(lgCam);
+lgCam.addEventListener("change",()=>{const f=lgCam.files;lgScan(f).finally(()=>{lgCam.value=""})});
 const lgPdf=document.createElement("input");lgPdf.type="file";lgPdf.accept="application/pdf,.pdf";lgPdf.hidden=true;document.body.appendChild(lgPdf);
 lgPdf.addEventListener("change",()=>{const f=lgPdf.files;lgScan(f).finally(()=>{lgPdf.value=""})});
 function lgRender(){let h="";
