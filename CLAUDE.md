@@ -35,7 +35,7 @@ re-asking. Keep it up to date whenever a decision or feature changes.
 - Counting screen: one section per page, **swipe left/right** between pages (touch handler calls `setSec`),
   `fitRows()` scales cards to fit the screen without scrolling (compact grid on small screens). Edit mode
   (`editId`) scrolls instead.
-- Two looks: **Sticker** (default, `<html class="stk">`, cream paper, black outlines, section colours) and
+- Two looks (Sticker now switched off, see Decisions): **Sticker** (was default, `<html class="stk">`, cream paper, black outlines, section colours) and
   **Classic** (`TH.look==="classic"`, black + red). Note: `.stk canvas{display:none!important}` hides every canvas
   in the Sticker look — override per element if you add a canvas.
 - Header logo: the owner's personal thin red spider-like "H" (reused in his other apps).
@@ -121,7 +121,10 @@ re-asking. Keep it up to date whenever a decision or feature changes.
 - Auto-save with no Save button — rejected: the owner wants to save/cancel **manually**.
 - The real iPhone Dynamic Island / Live Activities — impossible from a web app; owner dropped it.
 - Voice entry — removed. Compact swipe-paged count screen was tried once and reverted earlier.
-- Green theme (he wants black/red or the sticker look). Export option / custom domain not needed.
+- **Sticker look dropped (4 Dec):** owner doesn't want it. App is always Classic (`stk` class never set, Look picker
+  removed from Settings; Sticker CSS left in place but unused; old `TH.look` values ignored). Classic hides the
+  sticker-only count header bits (`.pgt`, `.pgm`).
+- Green theme (he wants black/red). Export option / custom domain not needed.
 
 ## Open items (as of 25 Nov 2026)
 - GitHub Pages deploy failed once (deploy step only); "Re-run" via the API returned 500, so a new commit to `main`

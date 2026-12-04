@@ -392,6 +392,7 @@ input::placeholder{color:var(--mute);opacity:.8}
 .pgd{border:0;background:var(--line);width:9px;height:9px;border-radius:5px;padding:0;transition:width .2s,background .2s}
 .pgd.on{width:24px;background:var(--sc,var(--brand))}
 .pgl{font-size:14px;font-weight:600;color:var(--ink);margin-left:8px}
+html:not(.stk) .pgt,html:not(.stk) .pgm{display:none}
 @keyframes swn{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
 @keyframes swp{from{opacity:0;transform:translateX(-26px)}to{opacity:1;transform:none}}
 .sw-n #app [data-sec]{animation:swn .22s ease-out}.sw-p #app [data-sec]{animation:swp .22s ease-out}
@@ -908,7 +909,7 @@ function saveTheme(){try{localStorage.setItem("sc.theme",JSON.stringify(TH))}cat
 function applyTheme(){
   const R=document.documentElement,dark=TH.mode==="dark"||(TH.mode==="system"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);
   if(TH.mode==="system")R.removeAttribute("data-theme");else R.setAttribute("data-theme",TH.mode);
-  R.classList.toggle("stk",TH.look!=="classic");{const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=TH.look!=="classic"?"#f6f0e4":"#000000"}
+  R.classList.toggle("stk",false);{const m=document.querySelector('meta[name="theme-color"]');if(m)m.content="#000000"}   // owner dropped the Sticker look (4 Dec): always Classic
   const a=ACCENTS[TH.accent]||ACCENTS.red,f=FONTS[TH.font]||FONTS.classic;
   R.style.setProperty("--brand",dark?a[2]:a[1]);R.style.setProperty("--on",dark?a[3]:(a[3]==="#fff"?"#fff":"#fff"));
   R.style.setProperty("--serif",f[2]);R.style.setProperty("--body",f[3]);R.style.setProperty("--hw",f[4]);R.style.setProperty("--hcase",f[5]);
@@ -1294,7 +1295,7 @@ function moveInd(first){const t=document.getElementById("tabs");if(!t)return;if(
 function celebrate(){if(!motionOn())return;logoPlay("react");const o=document.createElement("div");o.className="cel";o.innerHTML='<svg viewBox="0 0 80 80" width="96" height="96" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="40" cy="40" r="34" class="cc"/><path d="M26 41l10 10 19-21" class="ck"/></svg><div>Saved</div>';document.body.appendChild(o);setTimeout(()=>o.classList.add("out"),950);setTimeout(()=>o.remove(),1250)}
 function themeCard(){
   const seg=(k,v,l)=>`<button class="seg${TH.mode===v?" on":""}" data-mode="${v}">${l}</button>`;const mo=motionOn(),mseg=(v,l)=>`<button class="seg${(v==="on")===mo?" on":""}" data-mot="${v}">${l}</button>`;
-  return `<div class="card"><div class="ct">Look</div><p class="mute" style="margin:0 0 12px">${TH.look==="classic"?"Classic: the original dark and light style.":"Sticker: bold colours per section, chunky cards. Always light."}</p><div class="segs" style="grid-template-columns:repeat(2,1fr)"><button class="seg${TH.look!=="classic"?" on":""}" data-look="sticker">Sticker</button><button class="seg${TH.look==="classic"?" on":""}" data-look="classic">Classic</button></div></div><div class="card"><div class="ct">Appearance</div><p class="mute" style="margin:0 0 12px">Light or dark</p><div class="segs">${seg("m","system","Auto")}${seg("m","dark","Dark")}${seg("m","light","Light")}</div></div>
+  return `<div class="card"><div class="ct">Appearance</div><p class="mute" style="margin:0 0 12px">Light or dark</p><div class="segs">${seg("m","system","Auto")}${seg("m","dark","Dark")}${seg("m","light","Light")}</div></div>
   <div class="card"><div class="ct">Motion</div><p class="mute" style="margin:0 0 12px">Animations and transitions. Turn off to reduce motion.</p><div class="segs" style="grid-template-columns:repeat(2,1fr)">${mseg("on","Animations on")}${mseg("off","Reduce motion")}</div></div>
   <div class="card"><div class="ct">Graphics</div><p class="mute" style="margin:0 0 12px">${(TH.gfx==="low")?"Low: a simpler particle logo, a plain tick when you save, and no background blur. Easier on the battery.":"High: the full particle logo, falling crates when you save, and glass blur. Uses more battery."} Reduce motion above turns all of it off.</p><div class="segs" style="grid-template-columns:repeat(2,1fr)"><button class="seg${TH.gfx!=="low"?" on":""}" data-gfx="high">High</button><button class="seg${TH.gfx==="low"?" on":""}" data-gfx="low">Low</button></div></div>
   <div class="card"><div class="ct">Holographic cards</div><p class="mute" style="margin:0 0 12px">${TH.gfx==="low"?"Needs High graphics.":holoMode()==="tilt"?"The home cards shimmer and tilt as you tilt your phone, and also follow your finger.":holoMode()==="touch"?"The home cards shimmer and tilt as you drag a finger across them.":"Off."}${holo.msg?" "+esc(holo.msg):""}</p><div class="segs"><button class="seg${holoMode()==="tilt"?" on":""}" data-holo="tilt">Tilt</button><button class="seg${holoMode()==="touch"?" on":""}" data-holo="touch">Touch</button><button class="seg${holoMode()==="off"?" on":""}" data-holo="off">Off</button></div></div>
