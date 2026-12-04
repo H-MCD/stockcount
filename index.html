@@ -392,6 +392,7 @@ input::placeholder{color:var(--mute);opacity:.8}
 .pgd{border:0;background:var(--line);width:9px;height:9px;border-radius:5px;padding:0;transition:width .2s,background .2s}
 .pgd.on{width:24px;background:var(--sc,var(--brand))}
 .pgl{font-size:14px;font-weight:600;color:var(--ink);margin-left:8px}
+html:not(.stk) .pgt,html:not(.stk) .pgm{display:none}
 @keyframes swn{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
 @keyframes swp{from{opacity:0;transform:translateX(-26px)}to{opacity:1;transform:none}}
 .sw-n #app [data-sec]{animation:swn .22s ease-out}.sw-p #app [data-sec]{animation:swp .22s ease-out}
@@ -580,6 +581,35 @@ input::placeholder{color:var(--mute);opacity:.8}
 .lgpdfb{width:100%;margin:4px 0 6px}
 .list .it.swi{background:var(--card)!important}
 .lgdisc{display:block;margin:-4px auto 12px;color:var(--mute);font-size:14px;text-decoration:underline;padding:6px}
+/* ===== Paper look (owner's pick, 4 Dec): ivory card stock, numbers pressed into the paper, red ink ===== */
+html.pp{--bg:#efe9df;--card:#f6f2ea;--ink:#2a2622;--mute:#9f968a;--line:#e0d7ca;--tile:#ebe4d8;--tint:transparent;color-scheme:light}
+html.pp body{background:var(--bg)}
+html.pp #aurora,html.pp .ab,html.pp .hl{display:none!important}
+html.pp header{background:var(--bg)!important;color:var(--ink);border-bottom:1px solid var(--line)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.pp header b{color:#8d847a;font-family:-apple-system,BlinkMacSystemFont,sans-serif;font-size:13px;letter-spacing:.45em}
+html.pp .ico{color:#8d847a}
+html.pp h1{font-family:Georgia,"New York",serif;font-style:italic;font-weight:400;color:var(--ink)}
+html.pp h2{font-family:Georgia,"New York",serif;font-style:italic}
+html.pp h2::before{background:var(--brand)}
+html.pp .card,html.pp .list{background:var(--card);border:0;border-radius:16px;box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(80,60,40,.12),0 8px 20px rgba(80,60,40,.07)}
+html.pp .home{font-family:-apple-system,BlinkMacSystemFont,sans-serif;font-weight:500;font-size:18px}
+html.pp .home .b,html.pp .empty .b{border:0;background:var(--tile);box-shadow:inset 0 2px 4px rgba(80,60,40,.18),inset 0 -1px 0 rgba(255,255,255,.7)}
+html.pp .hero{background:var(--card)!important;color:var(--ink);border:0;border-radius:18px;box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(80,60,40,.12),0 10px 26px rgba(80,60,40,.09);-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.pp .hero::after{background:var(--brand)}
+html.pp .hero h1{color:var(--ink)}html.pp .hero p{color:var(--mute)}
+html.pp .rh{font-family:-apple-system,BlinkMacSystemFont,sans-serif;font-weight:500;font-size:17px}
+html.pp .num{border:0;background:var(--tile);color:var(--brand);box-shadow:inset 0 1px 2px rgba(80,60,40,.18)}
+html.pp .row3 label{color:var(--mute);letter-spacing:.3em;font-size:9.5px}
+html.pp .fld,html.pp input[type=text],html.pp input[type=date],html.pp input[type=password],html.pp select{background:var(--tile)!important;border:0!important;border-radius:12px!important;box-shadow:inset 0 2px 4px rgba(80,60,40,.18),inset 0 -1px 0 rgba(255,255,255,.7)}
+html.pp input[type=text],html.pp input[type=date],html.pp select{padding:13px 14px}
+html.pp .fld:focus-within,html.pp input[type=text]:focus,html.pp input[type=date]:focus{box-shadow:inset 0 2px 4px rgba(80,60,40,.18),0 0 0 1.5px var(--brand)}
+html.pp .fld input{font-weight:600;color:#3b342e;text-shadow:0 1px 0 rgba(255,255,255,.8)}
+html.pp .fld input:not(:placeholder-shown),html.pp .fld input[value]:not([value=""]){color:var(--brand)}
+html.pp .plus{border:0;background:var(--card);box-shadow:0 1px 2px rgba(80,60,40,.25),inset 0 1px 0 #fff}
+html.pp .pri{border-radius:12px;box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 6px 14px rgba(179,39,31,.25)}
+html.pp .ghost,html.pp .del{border-radius:12px;border:0;background:var(--card);box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(80,60,40,.15)}
+html.pp #tabs,html.pp .bar{background:var(--bg)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.pp .dlg{background:var(--card)}
 </style>
 </head>
 <body>
@@ -906,9 +936,10 @@ let TH={accent:"red",font:"classic",mode:"system"};
 try{Object.assign(TH,JSON.parse(localStorage.getItem("sc.theme")||"{}"))}catch(e){}
 function saveTheme(){try{localStorage.setItem("sc.theme",JSON.stringify(TH))}catch(e){}}
 function applyTheme(){
-  const R=document.documentElement,dark=TH.mode==="dark"||(TH.mode==="system"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);
+  const R=document.documentElement,dark=TH.look==="classic"&&(TH.mode==="dark")||TH.look==="classic"&&(TH.mode==="system"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);
   if(TH.mode==="system")R.removeAttribute("data-theme");else R.setAttribute("data-theme",TH.mode);
-  R.classList.toggle("stk",TH.look!=="classic");{const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=TH.look!=="classic"?"#f6f0e4":"#000000"}
+  const pp=TH.look!=="classic";R.classList.toggle("stk",false);R.classList.toggle("pp",pp);if(pp)R.setAttribute("data-theme","light");   // Sticker dropped (4 Dec); Paper is the default look, Classic the other
+  {const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=pp?"#efe9df":"#000000"}
   const a=ACCENTS[TH.accent]||ACCENTS.red,f=FONTS[TH.font]||FONTS.classic;
   R.style.setProperty("--brand",dark?a[2]:a[1]);R.style.setProperty("--on",dark?a[3]:(a[3]==="#fff"?"#fff":"#fff"));
   R.style.setProperty("--serif",f[2]);R.style.setProperty("--body",f[3]);R.style.setProperty("--hw",f[4]);R.style.setProperty("--hcase",f[5]);
@@ -1294,7 +1325,7 @@ function moveInd(first){const t=document.getElementById("tabs");if(!t)return;if(
 function celebrate(){if(!motionOn())return;logoPlay("react");const o=document.createElement("div");o.className="cel";o.innerHTML='<svg viewBox="0 0 80 80" width="96" height="96" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="40" cy="40" r="34" class="cc"/><path d="M26 41l10 10 19-21" class="ck"/></svg><div>Saved</div>';document.body.appendChild(o);setTimeout(()=>o.classList.add("out"),950);setTimeout(()=>o.remove(),1250)}
 function themeCard(){
   const seg=(k,v,l)=>`<button class="seg${TH.mode===v?" on":""}" data-mode="${v}">${l}</button>`;const mo=motionOn(),mseg=(v,l)=>`<button class="seg${(v==="on")===mo?" on":""}" data-mot="${v}">${l}</button>`;
-  return `<div class="card"><div class="ct">Look</div><p class="mute" style="margin:0 0 12px">${TH.look==="classic"?"Classic: the original dark and light style.":"Sticker: bold colours per section, chunky cards. Always light."}</p><div class="segs" style="grid-template-columns:repeat(2,1fr)"><button class="seg${TH.look!=="classic"?" on":""}" data-look="sticker">Sticker</button><button class="seg${TH.look==="classic"?" on":""}" data-look="classic">Classic</button></div></div><div class="card"><div class="ct">Appearance</div><p class="mute" style="margin:0 0 12px">Light or dark</p><div class="segs">${seg("m","system","Auto")}${seg("m","dark","Dark")}${seg("m","light","Light")}</div></div>
+  return `<div class="card"><div class="ct">Look</div><p class="mute" style="margin:0 0 12px">${TH.look==="classic"?"Classic: black and red, light or dark.":"Paper: ivory card with pressed-in numbers. Always light."}</p><div class="segs" style="grid-template-columns:repeat(2,1fr)"><button class="seg${TH.look!=="classic"?" on":""}" data-look="paper">Paper</button><button class="seg${TH.look==="classic"?" on":""}" data-look="classic">Classic</button></div></div>${TH.look==="classic"?`<div class="card"><div class="ct">Appearance</div><p class="mute" style="margin:0 0 12px">Light or dark</p><div class="segs">${seg("m","system","Auto")}${seg("m","dark","Dark")}${seg("m","light","Light")}</div></div>`:""}
   <div class="card"><div class="ct">Motion</div><p class="mute" style="margin:0 0 12px">Animations and transitions. Turn off to reduce motion.</p><div class="segs" style="grid-template-columns:repeat(2,1fr)">${mseg("on","Animations on")}${mseg("off","Reduce motion")}</div></div>
   <div class="card"><div class="ct">Graphics</div><p class="mute" style="margin:0 0 12px">${(TH.gfx==="low")?"Low: a simpler particle logo, a plain tick when you save, and no background blur. Easier on the battery.":"High: the full particle logo, falling crates when you save, and glass blur. Uses more battery."} Reduce motion above turns all of it off.</p><div class="segs" style="grid-template-columns:repeat(2,1fr)"><button class="seg${TH.gfx!=="low"?" on":""}" data-gfx="high">High</button><button class="seg${TH.gfx==="low"?" on":""}" data-gfx="low">Low</button></div></div>
   <div class="card"><div class="ct">Holographic cards</div><p class="mute" style="margin:0 0 12px">${TH.gfx==="low"?"Needs High graphics.":holoMode()==="tilt"?"The home cards shimmer and tilt as you tilt your phone, and also follow your finger.":holoMode()==="touch"?"The home cards shimmer and tilt as you drag a finger across them.":"Off."}${holo.msg?" "+esc(holo.msg):""}</p><div class="segs"><button class="seg${holoMode()==="tilt"?" on":""}" data-holo="tilt">Tilt</button><button class="seg${holoMode()==="touch"?" on":""}" data-holo="touch">Touch</button><button class="seg${holoMode()==="off"?" on":""}" data-holo="off">Off</button></div></div>
