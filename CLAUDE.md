@@ -118,6 +118,10 @@ re-asking. Keep it up to date whenever a decision or feature changes.
   Also fixed (all readers): a rough-reading leftover is only treated as a misread of a table row if it sits next to
   that row on the photo (a 2-character match anywhere had swallowed the real LID-.4L/.5L COLD CUP).
   Test: /tmp/t46.py routes the CDN files to local copies (/tmp/pocr).
+- **Keep scanning (4 Dec, branch `keep-scan`):** after scanning ONE photo (not a PDF, not several picked at once),
+  `lgNext` asks "Page N added · Scan the next page?" — Done / 📷 Next page. Next page opens `lgCam` (file input with
+  `capture="environment"` = camera straight away), called synchronously from the tap (iOS needs a user gesture).
+  Picking 7 photos from the library at once already worked (`lgFile.multiple`).
 - **Rejected (1 Dec): a word list / dictionary to fix names.** Owner: the item names change all the time, the sheet
   was just a sample — names must come from the page only, no guessing from a fixed list.
 - Sub unit: if a row reaches "IN" with no INR/SLV seen → none; if unknown → INR (most rows have INR).
