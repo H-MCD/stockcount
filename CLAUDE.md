@@ -121,6 +121,11 @@ re-asking. Keep it up to date whenever a decision or feature changes.
 - Auto-save with no Save button — rejected: the owner wants to save/cancel **manually**.
 - The real iPhone Dynamic Island / Live Activities — impossible from a web app; owner dropped it.
 - Voice entry — removed. Compact swipe-paged count screen was tried once and reverted earlier.
+- **Paper look (4 Dec, owner's pick from mockups; default):** `<html class="pp">`, ivory card stock (`--bg #efe9df`),
+  soft raised cards, number boxes pressed into the paper (inset shadow), italic Georgia titles, red ink; always light.
+  Settings → Look: Paper / Classic (Appearance light/dark only shown for Classic). CSS block `/* ===== Paper look`.
+  Rejected first: neon / receipt / ember glass / crate, and spider web / store map / count fingerprints (owner wants
+  "simple but elegant and unique").
 - **Sticker look dropped (4 Dec):** owner doesn't want it. App is always Classic (`stk` class never set, Look picker
   removed from Settings; Sticker CSS left in place but unused; old `TH.look` values ignored). Classic hides the
   sticker-only count header bits (`.pgt`, `.pgm`).
