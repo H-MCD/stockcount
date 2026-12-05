@@ -1427,7 +1427,7 @@ document.addEventListener("contextmenu",e=>{if(view==="enter"||view==="lenter")e
 const LGU={c:["CSE","SLV","BOX","BAG","TRAY"],s:["INR","SLV","BOX"],n:["IN"]};
 let LGCAT={};try{LGCAT=JSON.parse(localStorage.getItem("sc.lgcat")||"{}")||{}}catch(e){}
 let LGD=null;try{LGD=JSON.parse(localStorage.getItem("sc.lgdraft")||"null")}catch(e){}
-let lgFix=false,lgQ="",lgW=null,lgMsg="",lgPass=0;
+let lgFix=false,lgQ="",lgW=null,lgW2=null,lgWGate=null,lgMsg="",lgPass=0,lgPr=[0,0,0];
 function lgSaveAll(){try{localStorage.setItem("sc.lg",JSON.stringify(LGS));localStorage.setItem("sc.lgcat",JSON.stringify(LGCAT));if(LGD)localStorage.setItem("sc.lgdraft",JSON.stringify(LGD));else localStorage.removeItem("sc.lgdraft")}catch(e){}}
 const lgNew=()=>({date:today(),store:"",items:[],v:{},pages:0});
 const lgKeys=it=>["c","s","n"].filter(k=>it.u&&it.u[k]);
@@ -1587,7 +1587,7 @@ async function lgReadTable(cv){
     const x=c.getContext("2d",{willReadFrequently:true});x.imageSmoothingQuality="high";x.drawImage(cv,0,0,c.width,c.height);cv=c}
   const gr=lgGrid(cv);if(!gr||gr.rows<5||gr.cols<5)return null;const T=lgTable(cv,gr);if(window.__lgDebug){window.__lgDebug.push(T.cv.toDataURL("image/png"));window.__lgT={X:T.X,RH:T.RH,R:T.R,C:T.C}}
   const cells=[];let jw=0;for(let j=1;j<T.C;j++)if(T.X[j+1]-T.X[j]>T.X[jw+1]-T.X[jw])jw=j;
-  const tessCol=async j=>{const col=Array.from({length:T.R},()=>[]),boost=j>jw,sc=boost?3:1,CH=8;await lgW.setParameters({tessedit_pageseg_mode:"6"});
+  const tessCol=async j=>{if(lgWGate)await lgWGate;const col=Array.from({length:T.R},()=>[]),boost=j>jw,sc=boost?3:1,CH=8;await lgW.setParameters({tessedit_pageseg_mode:"6"});
     // read the column a few rows at a time (tall thin strips confuse the reader)
     for(let r0=0;r0<T.R;r0+=CH){const n=Math.min(CH,T.R-r0),x=T.X[j],raw=lgCrop(T.cv,x,r0*T.RH,T.X[j+1]-x,n*T.RH),c=lgBoost(raw,sc,T.RH,boost),r=await lgW.recognize(c,{},{tsv:true});
       for(const ln of (r.data.tsv||"").split("\n")){const q=ln.split("\t");if(q.length<12||q[0]!=="5")continue;const t=q.slice(11).join(" ").trim();if(!t)continue;const i=r0+Math.floor((+q[7]+(+q[9])/2)/sc/T.RH);if(i>=r0&&i<r0+n)col[i].push([+q[6],t])}}
@@ -1595,7 +1595,21 @@ async function lgReadTable(cv){
   const PD=await lgPaddle();
   // the Paddle reader reads every cell (best for item numbers and units); the item names are also read the old way,
   // which keeps the spaces and small dots better, and the better of the two is used per row
-  if(PD){for(let j=0;j<T.C;j++){const col=[];for(let i=0;i<T.R;i++){const x=T.X[j],c=lgCrop(T.cv,x,i*T.RH,T.X[j+1]-x,T.RH);col.push(c.width<6?"":lgFixWide((await lgRec(c)).t));if(!(i%6))lgOv(lgMsg.replace(/ · .*/,"")+" · reading the table",.86+.12*(j*T.R+i)/(T.C*T.R))}
+  // faster: each cell is cut down to just its ink (an empty cell isn't read at all), and a column is only read in full
+  // if it's needed: the first rows say which column is which (item numbers, "Active", the description, the units)
+  const TG=T.cv.getContext("2d",{willReadFrequently:true}).getImageData(0,0,T.cv.width,T.cv.height).data,TW=T.cv.width;
+  const ink=(x,y,w,h)=>{x=Math.round(x);w=Math.round(w);let a=-1,b=-1;const y0=Math.round(y+h*.12),y1=Math.round(y+h*.88);
+    for(let i=x;i<x+w&&i<TW;i++){let d=0;for(let k=y0;k<y1;k++){const q=(k*TW+i)*4;if(TG[q]+TG[q+1]+TG[q+2]<450)d++}if(d){if(a<0)a=i;b=i}}
+    return a<0?null:[Math.max(x,a-16),Math.min(x+w,b+17)]};
+  const pcell=async(j,rows)=>{const out={},cs=[],ix=[];for(const i of rows){const r=ink(T.X[j],i*T.RH,T.X[j+1]-T.X[j],T.RH);if(!r||r[1]-r[0]<4){out[i]="";continue}cs.push(j===jw?lgCrop(T.cv,T.X[j],i*T.RH,T.X[j+1]-T.X[j],T.RH):lgCrop(T.cv,r[0],i*T.RH,r[1]-r[0],T.RH));ix.push(i)}
+    for(let k=0;k<cs.length;k+=12)(await lgRecs(cs.slice(k,k+12))).forEach((r,m)=>out[ix[k+m]]=lgFixWide(r.t));return out};
+  let need=null;if(PD){const smp=[...Array(Math.min(T.R,4)).keys()],S=[];for(let j=0;j<T.C;j++)S.push(await pcell(j,smp));
+    const has=(j,re)=>smp.filter(i=>re.test(S[j][i])).length>=Math.min(2,smp.length),jn0=[...Array(T.C).keys()].find(j=>has(j,/\d{3,}\s*\/\s*\d/));
+    if(jn0!=null){need=new Set();for(let j=jn0;j<T.C;j++){if(j>jn0&&has(j,/^A[a-z]{3,}/)&&!has(j,/[A-Z]{3,}.*[A-Z]{3,}/)){need.add("st"+j);continue}need.add(j)}
+      // after the case and sub unit columns nothing more is needed (the "IN" column)
+      const jc0=[...need].find(j=>j>jw&&smp.some(i=>S[j][i].split(/\s+/).some(w=>["CSE","SLV","BOX"].includes(lgUnit(w)))));if(jc0!=null)for(const j of [...need])if(typeof j==="number"&&j>jc0+1)need.delete(j)}}
+  if(PD){for(let j=0;j<T.C;j++){let col=Array(T.R).fill("");lgPr[2]=j/T.C;lgOv(lgMsg,(lgPr[0]+lgPr[1]+lgPr[2])/3);
+      if(T.X[j+1]-T.X[j]>=6&&(!need||need.has(j))){const o=await pcell(j,[...Array(T.R).keys()]);col=col.map((_,i)=>o[i])}else if(need&&need.has("st"+j))col=col.map(()=>"Active")   // status column: not read, it only marks where the description starts
       // unit columns: handwriting in a cell can swamp the printed word for Paddle, so where it found no unit word the
       // old reader's go at that cell (enlarged, black-and-white) is used instead
       if(j>jw){const hasU=t=>t.split(/\s+/).some(w=>lgUnit(w));if(col.some(t=>!hasU(t))){const tc=await tessCol(j);for(let i=0;i<T.R;i++)if(!hasU(col[i])&&hasU(tc[i]))col[i]=tc[i]}}
@@ -1675,36 +1689,67 @@ async function lgRect(cv,geo){const R=(geo.rows||[]).filter(r=>!r.part).sort((p,
     let c=null,sub=null;for(const w of pick("cs",r.y)){const u=lgUnit(w.t);if(u==="CSE"||u==="SLV"||u==="BOX"){c=u;break}}
     for(const w of pick("sub",r.y)){const u=lgUnit(w.t);if(u==="INR"||u==="SLV"||u==="BOX"){sub=u;break}}
     return{no:r.no,cy:r.y,name:d,c:c||"CSE",s:sub,cf:!!c,sf:!!sub,colRead:true}})}
-function lgLib(){return new Promise((res,rej)=>{if(window.Tesseract)return res();const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";sc.onload=()=>res();sc.onerror=()=>{sc.remove();rej(new Error("lib"))};document.head.appendChild(sc)})}
+/* The readers ship with the app (5 Dec): everything lives in lib/ on the same site, and sw.js keeps a copy on the phone,
+   so a scan never waits for a download. If lib/ can't be reached, the public copies (jsdelivr) are used instead. */
+const LIB=new URL("lib/",location.href).href;let lgCDN=false;
+function lgScript(local,cdn){return new Promise((res,rej)=>{const go=(u,last)=>{const sc=document.createElement("script");sc.src=u;sc.onload=()=>res(u!==local);sc.onerror=()=>{sc.remove();if(last)rej(new Error("lib"));else go(cdn,true)};document.head.appendChild(sc)};go(local,!cdn)})}
+// both readers get started as soon as Large counts is opened (lgWarm), so pressing Scan doesn't wait for them
+let lgWP=null;
+const lgTO=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error("lib")),ms))]);   // never hang on a reader that won't start
+function lgWorkers(){return lgWP||(lgWP=lgTO((async()=>{await lgLib();const pr=k=>m=>{if(m.status==="recognizing text"&&lgOvOn()){lgPr[k]=m.progress;lgOv(lgMsg,(lgPr[0]+lgPr[1]+lgPr[2])/3)}};
+  [lgW,lgW2]=await Promise.all([Tesseract.createWorker("eng",1,lgTessOpt(pr(0))),Tesseract.createWorker("eng",1,lgTessOpt(pr(1)))])})(),90000).catch(e=>{lgWP=null;throw e}))}
+function lgWarm(){setTimeout(()=>{lgWorkers().catch(()=>{});lgPaddle()},400)}
+async function lgLib(){if(window.Tesseract)return;lgCDN=await lgScript(LIB+"tess/tesseract.min.js","https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js")}
+const lgTessOpt=lg=>lgCDN?{logger:lg}:{logger:lg,workerPath:LIB+"tess/worker.min.js",corePath:LIB+"tess/",langPath:LIB+"tess",workerBlobURL:false};
+/* keep the readers on the phone: sw.js caches lib/; this asks it to fetch them in the background once */
+let lgKeep=null;   // null = not known, {done,total}
+function lgSimd(){try{return WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]))}catch(e){return false}}
+async function lgKeepStart(){if(!("serviceWorker" in navigator))return;const reg=await navigator.serviceWorker.ready;if(!reg.active)return;
+  const L=["tess/tesseract.min.js","tess/worker.min.js","tess/"+(lgSimd()?"tesseract-core-simd-lstm.wasm.js":"tesseract-core-lstm.wasm.js"),"tess/eng.traineddata.gz",
+    "ort/ort.wasm.min.js","ort/"+(window.crossOriginIsolated?"ort-wasm-simd-threaded.wasm":"ort-wasm-simd.wasm"),"paddle/ch_PP-OCRv4_rec_infer.onnx","paddle/ppocr_keys_v1.txt","pdf/pdf.min.js","pdf/pdf.worker.min.js"].map(f=>LIB+f);
+  reg.active.postMessage({warm:L})}
+if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){navigator.serviceWorker.register("sw.js").catch(()=>{});
+  navigator.serviceWorker.addEventListener("message",e=>{const d=e.data||{};if(d.warm==null)return;lgKeep={done:d.warm,total:d.total};if(d.warm>=d.total)try{localStorage.setItem("sc.lgready","1")}catch(_){}
+    const el=document.getElementById("lgkeep");if(el)el.outerHTML=lgKeepHtml()});
+  navigator.serviceWorker.startMessages();setTimeout(()=>lgKeepStart().catch(()=>{}),2500)}
+function lgKeepHtml(){const ok=localStorage.getItem("sc.lgready")==="1"&&(!lgKeep||lgKeep.done>=lgKeep.total);
+  return `<p class="mute lgkeep" id="lgkeep">${ok?"✓ Reader saved on this phone":lgKeep?"Saving the reader to this phone… "+Math.round(100*lgKeep.done/lgKeep.total)+"%":""}</p>`}
 /* Paddle reader (4 Dec): a small free open-source text reader (PP-OCRv4, ~21 MB, downloaded once and kept by the
    browser) that reads each table cell after the table finder has straightened it. Runs on the phone; the photo never
    leaves it. If it can't load, the old reader is used. */
-const ORT="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.17.3/dist/",PDM="https://cdn.jsdelivr.net/npm/@gutenye/ocr-models@1.4.2/assets/";
+const ORTC="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.17.3/dist/",PDMC="https://cdn.jsdelivr.net/npm/@gutenye/ocr-models@1.4.2/assets/";let ORT=LIB+"ort/",PDM=LIB+"paddle/";
 let lgPd=null,lgPdFail=false;
-async function lgPaddle(){if(lgPd||lgPdFail)return lgPd;try{lgOv("Getting the better reader ready (about 20 MB, only the first time)…",.86);
-  if(!window.ort)await new Promise((res,rej)=>{const sc=document.createElement("script");sc.src=ORT+"ort.wasm.min.js";sc.onload=res;sc.onerror=()=>{sc.remove();rej(new Error("ort"))};document.head.appendChild(sc)});
-  ort.env.wasm.wasmPaths=ORT;ort.env.wasm.numThreads=1;
+let lgPdP=null;
+function lgPaddle(){if(lgPd||lgPdFail)return Promise.resolve(lgPd);return lgPdP||(lgPdP=(async()=>{try{
+  // threads: only when the page is "cross-origin isolated" (sw.js adds the headers); then the reader uses several cores
+  const th=window.crossOriginIsolated?Math.max(1,Math.min(4,(navigator.hardwareConcurrency||2)-1)):1;
+  if(!window.ort){if(await lgScript(ORT+"ort.wasm.min.js",ORTC+"ort.wasm.min.js")){ORT=ORTC;PDM=PDMC}}
+  ort.env.wasm.wasmPaths=ORT;ort.env.wasm.numThreads=th;
   const [m,d]=await Promise.all([fetch(PDM+"ch_PP-OCRv4_rec_infer.onnx").then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}),fetch(PDM+"ppocr_keys_v1.txt").then(r=>r.text())]);
-  const ss=await ort.InferenceSession.create(m,{executionProviders:["wasm"]});lgPd={ss,dict:[...d.split("\n")," "]}}catch(e){lgPdFail=true;lgPd=null}return lgPd}
-async function lgRec(c){ // one small picture of text -> its text
-  const P=lgPd,H=48,W=Math.max(16,Math.min(1600,Math.round(c.width*H/c.height))),t=document.createElement("canvas");t.width=W;t.height=H;
-  const x=t.getContext("2d",{willReadFrequently:true});x.fillStyle="#fff";x.fillRect(0,0,W,H);x.drawImage(c,0,0,W,H);const d=x.getImageData(0,0,W,H).data,n=W*H,f=new Float32Array(3*n);
-  for(let i=0;i<n;i++){f[i]=(d[i*4+2]/255-.5)/.5;f[n+i]=(d[i*4+1]/255-.5)/.5;f[2*n+i]=(d[i*4]/255-.5)/.5}
-  const o=await P.ss.run({[P.ss.inputNames[0]]:new ort.Tensor("float32",f,[1,3,H,W])}),y=o[P.ss.outputNames[0]],T=y.dims[1],K=y.dims[2],v=y.data;
-  let s="",last=0,cs=0,cn=0;for(let i=0;i<T;i++){let b=0,bv=-1;for(let k=0;k<K;k++)if(v[i*K+k]>bv){bv=v[i*K+k];b=k}if(b&&b!==last){s+=P.dict[b-1]||"";cs+=bv;cn++}last=b}
-  return{t:s.trim(),p:cn?cs/cn:0}}
+  const ss=await lgTO(ort.InferenceSession.create(m,{executionProviders:["wasm"]}),60000);lgPd={ss,dict:[...d.split("\n")," "],th}}catch(e){lgPdFail=true;lgPd=null}return lgPd})())}
+async function lgRec(c){return (await lgRecs([c]))[0]}
+async function lgRecs(cs){ // several pictures of text in one go (a whole column: same width, so one run is much faster)
+  const P=lgPd,H=48,ws=cs.map(c=>Math.max(16,Math.min(1600,Math.round(c.width*H/c.height)))),W=Math.max(...ws),N=cs.length,n=W*H,f=new Float32Array(N*3*n).fill(1),
+    t=document.createElement("canvas");t.width=W;t.height=H;const x=t.getContext("2d",{willReadFrequently:true});
+  cs.forEach((c,b)=>{const w=ws[b];x.fillStyle="#fff";x.fillRect(0,0,W,H);x.drawImage(c,0,0,w,H);const d=x.getImageData(0,0,W,H).data,o=b*3*n;
+    for(let i=0;i<n;i++){f[o+i]=(d[i*4+2]/255-.5)/.5;f[o+n+i]=(d[i*4+1]/255-.5)/.5;f[o+2*n+i]=(d[i*4]/255-.5)/.5}});
+  const o=await P.ss.run({[P.ss.inputNames[0]]:new ort.Tensor("float32",f,[N,3,H,W])}),y=o[P.ss.outputNames[0]],T=y.dims[1],K=y.dims[2],v=y.data,out=[];
+  for(let b=0;b<N;b++){let s="",last=0,cs2=0,cn=0;const B=b*T*K;for(let i=0;i<T;i++){let k0=0,bv=-1;for(let k=0;k<K;k++)if(v[B+i*K+k]>bv){bv=v[B+i*K+k];k0=k}if(k0&&k0!==last){s+=P.dict[k0-1]||"";cs2+=bv;cn++}last=k0}
+    out.push({t:s.trim(),p:cn?cs2/cn:0})}
+  return out}
 const lgFixWide=t=>t.replace(/[\uFF01-\uFF5E]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[，]/g,",").replace(/[。]/g,".").replace(/[\u3000]/g," ");
 async function lgImg(f){let b;try{b=await createImageBitmap(f,{imageOrientation:"from-image"})}catch(e){b=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error("img"));im.src=URL.createObjectURL(f)})}
   const w=b.width,h=b.height,k=Math.min(1.5,Math.min(Math.max(Math.min(w,h),2000),2600)/Math.min(w,h)),cv=document.createElement("canvas");cv.width=Math.round(w*k);cv.height=Math.round(h*k);
   const x=cv.getContext("2d",{willReadFrequently:true});x.drawImage(b,0,0,cv.width,cv.height);
   const id=x.getImageData(0,0,cv.width,cv.height),d=id.data;for(let i=0;i<d.length;i+=4){const g=d[i]*.299+d[i+1]*.587+d[i+2]*.114;d[i]=d[i+1]=d[i+2]=g}x.putImageData(id,0,0);return cv}
+const lgOvOn=()=>!!document.getElementById("lgov");
 function lgOv(msg,p){let o=document.getElementById("lgov");if(!o){o=document.createElement("div");o.id="lgov";o.className="ov";o.innerHTML='<div class="dlg"><h3>Reading the sheet…</h3><p class="mute" id="lgmsg"></p><div class="lgpb"><i></i></div></div>';document.body.appendChild(o)}
   o.querySelector("#lgmsg").textContent=msg;o.querySelector(".lgpb i").style.width=Math.round((p||0)*100)+"%"}
 const lgOvOff=()=>{const o=document.getElementById("lgov");if(o)o.remove()};
 /* PDF count sheets: a PDF straight from the system has the text inside it, so it is read exactly with no photo
    reading; a scanned PDF (only pictures) is turned into images and read like a photo */
-function lgPdfLib(){return new Promise((res,rej)=>{if(window.pdfjsLib)return res();const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js";
-  sc.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";res()};sc.onerror=()=>{sc.remove();rej(new Error("lib"))};document.head.appendChild(sc)})}
+async function lgPdfLib(){if(window.pdfjsLib)return;const C="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/",cdn=await lgScript(LIB+"pdf/pdf.min.js",C+"pdf.min.js");
+  pdfjsLib.GlobalWorkerOptions.workerSrc=cdn?C+"pdf.worker.min.js":LIB+"pdf/pdf.worker.min.js"}
 async function lgPdfText(pg){const tc=await pg.getTextContent();
   const it=tc.items.filter(t=>t.str&&t.str.trim()).map(t=>({s:t.str,x:t.transform[4],y:t.transform[5],w:t.width||0,h:Math.abs(t.transform[3])||t.height||8}));
   if(it.length<10)return null;it.sort((p,q)=>q.y-p.y||p.x-q.x);const L=[];
@@ -1718,9 +1763,15 @@ async function lgPdfImg(pg){const v=pg.getViewport({scale:1}),k=Math.min(4,2400/
   c.width=Math.round(vp.width);c.height=Math.round(vp.height);const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);
   await pg.render({canvasContext:x,viewport:vp}).promise;const b=await new Promise(r=>c.toBlob(r,"image/png"));c.width=c.height=0;return b}
 async function lgOcr(cv){if(!window.Tesseract){lgOv("Getting the reader ready. The first time can take a minute.",0);await lgLib()}
-  if(!lgW)lgW=await Tesseract.createWorker("eng",1,{logger:m=>{if(m.status==="recognizing text")lgOv(lgMsg,(lgPass+m.progress)/2)}});
-  const n=lgMsg;lgPass=0;lgOv(lgMsg,0);await lgW.setParameters({tessedit_pageseg_mode:"4"});const r1=await lgW.recognize(cv,{},{text:true,tsv:true});lgPass=1;await lgW.setParameters({tessedit_pageseg_mode:"11"});const r2=await lgW.recognize(cv,{},{text:true,tsv:true});const P=lgCombine(r1.data.text,[r1.data.tsv,r2.data.tsv]);
-      let TB=null;try{lgMsg=n+" · finding the table";lgOv(lgMsg,.85);TB=await lgReadTable(cv)}catch(err){TB=null}
+  // faster (5 Dec): the two rough readings run side by side on two readers, and the table is read at the same time
+  await lgWorkers();
+  const n=lgMsg;lgPr=[0,0,0];lgPass=0;lgOv(lgMsg,0);
+  const p1=(async()=>{await lgW.setParameters({tessedit_pageseg_mode:"4"});return lgW.recognize(cv,{},{text:true,tsv:true})})();
+  const p2=(async()=>{await lgW2.setParameters({tessedit_pageseg_mode:"11"});return lgW2.recognize(cv,{},{text:true,tsv:true})})();
+  lgWGate=p1.catch(()=>{});   // the table reader uses the first reader for the names only once its rough reading is done
+  const pT=lgReadTable(cv).catch(()=>null);
+  const [r1,r2,TB0]=await Promise.all([p1,p2,pT]);lgWGate=null;const P=lgCombine(r1.data.text,[r1.data.tsv,r2.data.tsv]);
+      let TB=TB0;
       if(TB){const rowsWithNo=TB.filter(t=>t.no);
         for(const t of rowsWithNo){let o=P.items.find(q=>q.no===t.no);if(!o){o={no:t.no,name:"",c:"CSE",s:null,n:1};P.items.push(o)}o.row=t.row;
           if(lgNameScore(t.name)>=8)o.name=t.name;if(t.c)o.c=t.c;if(t.s){o.s=t.s;o.dash=false}else if(t.sEmpty){o.s=null;o.dash=true}else if(lgPd)o.dash=false}
@@ -1776,10 +1827,10 @@ lgCam.addEventListener("change",()=>{const f=lgCam.files;lgScan(f).finally(()=>{
 const lgPdf=document.createElement("input");lgPdf.type="file";lgPdf.accept="application/pdf,.pdf";lgPdf.hidden=true;document.body.appendChild(lgPdf);
 lgPdf.addEventListener("change",()=>{const f=lgPdf.files;lgScan(f).finally(()=>{lgPdf.value=""})});
 function lgRender(){let h="";
-  if(view==="large"){
+  if(view==="large"){lgWarm();
     h=`<button class="back" data-go="home">← Home</button><div class="eye">Scan a count sheet</div><h1>Large counts</h1><p class="mute">Take a photo of a printed count sheet, or upload the count sheet PDF (all pages at once). The app reads the printed item list and makes a count page for you to fill in.</p>`;
     if(LGD&&LGD.items.length)h+=`<button class="card home" data-lgopen="1"><span class="b">${svg("list",24)}</span><span>${LGD.editId?"Continue editing":"Continue count"}<small>${lgCounted(LGD)} of ${LGD.items.length} counted · ${LGD.pages} page${LGD.pages===1?"":"s"}</small></span><span class="arr">→</span></button><button class="lgdisc" data-lgdisc="1">Discard this ${LGD.editId?"edit":"count"}</button>`;
-    h+=`<button class="pri lgscan" data-lgscan="1">📷 Scan ${LGD&&LGD.items.length?"another page":"a page"}</button><button class="ghost lgpdfb" data-lgpdf="1">📄 Upload the PDF</button>`;
+    h+=`<button class="pri lgscan" data-lgscan="1">📷 Scan ${LGD&&LGD.items.length?"another page":"a page"}</button><button class="ghost lgpdfb" data-lgpdf="1">📄 Upload the PDF</button>${lgKeepHtml()}`;
     h+=`<h2>Saved large counts</h2>`+(LGS.length?`<div class="list">${LGS.map(x=>`<div class="swr" data-sid="${x.id}"><button class="swd" data-lgdelsess="${x.id}" aria-label="Delete">Delete</button><div class="it swi" data-lgview="${x.id}" style="cursor:pointer"><div><div>${nice(x.date)}</div><div class="mute" style="font-weight:400;font-size:14px">${lgCounted(x)} of ${x.items.length} counted</div></div><span class="chk" style="color:var(--mute)">→</span></div></div>`).join("")}</div><p class="mute" style="font-size:13px;margin-top:8px">Swipe a count left to delete it.</p>`:`<p class="mute">None saved yet.</p>`);
   }else if(view==="lenter"){
     if(!LGD){view="large";return lgRender()}const d=LGD;

@@ -122,6 +122,17 @@ re-asking. Keep it up to date whenever a decision or feature changes.
   `lgNext` asks "Page N added · Scan the next page?" — Done / 📷 Next page. Next page opens `lgCam` (file input with
   `capture="environment"` = camera straight away), called synchronously from the tap (iOS needs a user gesture).
   Picking 7 photos from the library at once already worked (`lgFile.multiple`).
+- **Readers bundled + faster (5 Dec, branch `faster`):** all reader files live in `lib/` (~42 MB: tess/, ort/,
+  paddle/, pdf/ — see lib/LICENSES.txt); jsdelivr only as fallback (`lgScript`, `lgCDN`). `sw.js` (service worker):
+  lib/ cache-first in Cache Storage `sc-lib-v1`; the page is network-first (saved copy offline); it adds COOP/COEP
+  (+CORP on lib/) so the page is cross-origin isolated → ORT uses threads (min(4, cores−1)). Lib responses MUST get the
+  headers too or the tesseract worker (workerBlobURL:false) hangs. App asks the SW to pre-save the readers 2.5 s
+  after opening (`lgKeepStart` → {warm:[…]}); Large counts shows "✓ Reader saved on this phone" (`sc.lgready`).
+  Opening Large counts starts both tesseract workers + Paddle in the background (`lgWarm`, `lgWorkers`, `lgPaddle`
+  memoised; `lgTO` timeouts so nothing hangs). Scan: the two rough passes run on two workers (`lgW`, `lgW2`) at the
+  same time as the table reader; `tessCol` waits for `lgWGate`. Paddle cells are cut to their ink (not the
+  description column), empty cells skipped, IL / status / IN columns not read (found from the first 4 rows).
+  Test over http (service workers need it): /tmp/t51.py serves the repo on localhost:8766.
 - **Rejected (1 Dec): a word list / dictionary to fix names.** Owner: the item names change all the time, the sheet
   was just a sample — names must come from the page only, no guessing from a fixed list.
 - Sub unit: if a row reaches "IN" with no INR/SLV seen → none; if unknown → INR (most rows have INR).
