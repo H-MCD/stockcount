@@ -581,6 +581,24 @@ html:not(.stk) .pgt,html:not(.stk) .pgm{display:none}
 .lgpdfb{width:100%;margin:4px 0 6px}
 .list .it.swi{background:var(--card)!important}
 .lgdisc{display:block;margin:-4px auto 12px;color:var(--mute);font-size:14px;text-decoration:underline;padding:6px}
+/* smart camera */
+#lgsc{position:fixed;inset:0;z-index:9000;background:#000;color:#fff;font-family:-apple-system,BlinkMacSystemFont,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+#lgsc video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#lgsc canvas.ol{position:absolute;inset:0;width:100%;height:100%;display:block!important;pointer-events:none}
+#lgsc .fl{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}#lgsc .fl.go{animation:scfl .35s ease-out}
+@keyframes scfl{0%{opacity:.85}100%{opacity:0}}
+#lgsc .tp{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;display:flex;align-items:center;gap:10px;background:linear-gradient(rgba(0,0,0,.55),transparent)}
+#lgsc .x{width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:17px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#lgsc .hint{flex:1;text-align:center;margin-right:48px;font-size:15px;font-weight:500;padding:9px 14px;border-radius:22px;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:background .25s}
+#lgsc .hint.ok{background:rgba(224,32,27,.85)}
+#lgsc .bt{position:absolute;left:0;right:0;bottom:0;padding:18px 26px calc(env(safe-area-inset-bottom) + 22px);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;background:linear-gradient(transparent,rgba(0,0,0,.6))}
+#lgsc .dn{justify-self:start;border:0;background:none;color:#fff;font-size:17px;font-weight:600;padding:10px 4px}
+#lgsc .sh{width:74px;height:74px;border-radius:50%;border:4px solid #fff;background:transparent;padding:4px}
+#lgsc .sh i{display:block;width:100%;height:100%;border-radius:50%;background:#fff;transition:transform .12s}#lgsc .sh:active i{transform:scale(.88)}
+#lgsc .pc{justify-self:end;text-align:center;line-height:1}#lgsc .pc b{display:block;font-size:26px;font-weight:600}#lgsc .pc span{font-size:11px;letter-spacing:.15em;text-transform:uppercase;opacity:.75}
+#lgsc .pc.pop b{animation:scpop .4s}@keyframes scpop{40%{transform:scale(1.5);color:#ff5b4f}}
+#lgsc .stt{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 120px);text-align:center;font-size:13px;opacity:.9;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+html.v-sc,html.v-sc body{overflow:hidden}
 /* ===== Paper look (owner's pick, 4 Dec): ivory card stock, numbers pressed into the paper, red ink ===== */
 html.pp{--bg:#efe9df;--card:#f6f2ea;--ink:#2a2622;--mute:#9f968a;--line:#e0d7ca;--tile:#ebe4d8;--tint:transparent;color-scheme:light}
 html.pp body{background:var(--bg)}
@@ -1743,9 +1761,9 @@ async function lgImg(f){let b;try{b=await createImageBitmap(f,{imageOrientation:
   const x=cv.getContext("2d",{willReadFrequently:true});x.drawImage(b,0,0,cv.width,cv.height);
   const id=x.getImageData(0,0,cv.width,cv.height),d=id.data;for(let i=0;i<d.length;i+=4){const g=d[i]*.299+d[i+1]*.587+d[i+2]*.114;d[i]=d[i+1]=d[i+2]=g}x.putImageData(id,0,0);return cv}
 const lgOvOn=()=>!!document.getElementById("lgov");
-function lgOv(msg,p){let o=document.getElementById("lgov");if(!o){o=document.createElement("div");o.id="lgov";o.className="ov";o.innerHTML='<div class="dlg"><h3>Reading the sheet…</h3><p class="mute" id="lgmsg"></p><div class="lgpb"><i></i></div></div>';document.body.appendChild(o)}
+function lgOv(msg,p){if(lgSC&&lgSC.on){lgSC.status(p);return}let o=document.getElementById("lgov");if(!o){o=document.createElement("div");o.id="lgov";o.className="ov";o.innerHTML='<div class="dlg"><h3>Reading the sheet…</h3><p class="mute" id="lgmsg"></p><div class="lgpb"><i></i></div></div>';document.body.appendChild(o)}
   o.querySelector("#lgmsg").textContent=msg;o.querySelector(".lgpb i").style.width=Math.round((p||0)*100)+"%"}
-const lgOvOff=()=>{const o=document.getElementById("lgov");if(o)o.remove()};
+const lgOvOff=()=>{if(lgSC&&lgSC.on)return;const o=document.getElementById("lgov");if(o)o.remove()};
 /* PDF count sheets: a PDF straight from the system has the text inside it, so it is read exactly with no photo
    reading; a scanned PDF (only pictures) is turned into images and read like a photo */
 async function lgPdfLib(){if(window.pdfjsLib)return;const C="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/",cdn=await lgScript(LIB+"pdf/pdf.min.js",C+"pdf.min.js");
@@ -1795,6 +1813,11 @@ async function lgOcr(cv){if(!window.Tesseract){lgOv("Getting the reader ready. T
           else if(/^\d{5}\/\d{3}$/.test(x.no))P.items.push(x)}
         P.items.sort((p,q)=>(p.cy??1e9)-(q.cy??1e9))}catch(err){}
   return P}
+function lgAddPage(P){if(!P.items.length)return 0;if(!LGD)LGD=lgNew();let added=0;
+  if(P.date&&!LGD.items.length&&!LGD.editId)LGD.date=P.date;if(P.store)LGD.store=P.store;LGD.pages++;
+  for(const x of P.items){if(LGD.items.some(y=>y.no===x.no))continue;const c=LGCAT[x.no]&&LGCAT[x.no].f?LGCAT[x.no]:null;
+    const it={no:x.no,name:c?c.name:(lgNameScore(x.name)>=8?x.name:"? Unreadable – fix name"),loc:P.loc||(c&&c.loc)||("Page "+LGD.pages),u:c?Object.assign({},c.u):{c:x.c,s:x.s||(x.dash?null:"INR"),n:"IN"}};LGD.items.push(it);added++}
+  return added}
 async function lgScan(files){files=[...files];if(!files.length)return;if(!LGD)LGD=lgNew();let added=0,found=0;
   try{const pages=[];
     for(const f of files){if(/pdf/i.test(f.type||"")||/\.pdf$/i.test(f.name||"")){lgOv("Opening the PDF…",0);await lgPdfLib();
@@ -1803,10 +1826,7 @@ async function lgScan(files){files=[...files];if(!files.length)return;if(!LGD)LG
     for(let i=0;i<pages.length;i++){const G=pages[i];lgMsg="Page "+(i+1)+" of "+pages.length;lgOv(lgMsg,i/pages.length);let P=null;
       if(G.pdf){const pg=await G.pdf.getPage(G.n);P=await lgPdfText(pg);if(!P)G.file=await lgPdfImg(pg);pg.cleanup()}
       if(!P)P=await lgOcr(await lgImg(G.file));
-      found+=P.items.length;if(!P.items.length)continue;
-      if(P.date&&!LGD.items.length&&!LGD.editId)LGD.date=P.date;if(P.store)LGD.store=P.store;LGD.pages++;
-      for(const x of P.items){if(LGD.items.some(y=>y.no===x.no))continue;const c=LGCAT[x.no]&&LGCAT[x.no].f?LGCAT[x.no]:null;
-        const it={no:x.no,name:c?c.name:(lgNameScore(x.name)>=8?x.name:"? Unreadable – fix name"),loc:P.loc||(c&&c.loc)||("Page "+LGD.pages),u:c?Object.assign({},c.u):{c:x.c,s:x.s||(x.dash?null:"INR"),n:"IN"}};LGD.items.push(it);added++}}
+      found+=P.items.length;added+=lgAddPage(P)}
   }catch(err){lgOvOff();lgSaveAll();if(!LGD.items.length)LGD=null;lgSaveAll();
     await modal("Couldn’t read the sheet",{ok:"OK",no:"Close",msg:err&&err.message==="lib"?"The reader didn’t load. Check your internet connection and try again.":"Something went wrong reading that photo. Try again with a clearer photo."});render();return}
   lgOvOff();if(!LGD.items.length)LGD=null;lgSaveAll();
@@ -1814,6 +1834,78 @@ async function lgScan(files){files=[...files];if(!files.length)return;if(!LGD)LG
   else if(!added)await modal("Already on your list",{ok:"OK",no:"Close",msg:"All "+found+" items on that page are already in this count."});
   if(LGD)go("lenter");else render();
   if(LGD&&files.length===1&&!/pdf/i.test((files[0].type||"")+(files[0].name||"")))lgNext(added)}
+/* ===== Smart camera (6 Dec): a camera inside Large counts made for count sheets. It finds the table live, tells you
+   what to fix (closer / straight / light / still), and takes the photo by itself once the page is straight, sharp and
+   still. Pages are read in the background while you line up the next one. Done → the temp count page. */
+let lgSC=null;
+async function lgSmart(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){lgCam.click();return}
+  let st;try{st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:3840},height:{ideal:2160}}})}
+  catch(e){if(await modal("Camera not allowed",{ok:"Use the normal camera",no:"Close",msg:"Allow camera access for this app in your iPhone settings to use the smart camera."}))lgCam.click();return}
+  lgWarm();
+  const d=document.createElement("div");d.id="lgsc";
+  d.innerHTML=`<video playsinline muted autoplay></video><canvas class="ol"></canvas><div class="fl"></div>
+    <div class="tp"><button class="x" data-c="x" aria-label="Close">✕</button><div class="hint">Point at the count sheet</div></div>
+    <div class="bt"><button class="dn" data-c="done">Done</button><button class="sh" data-c="shot" aria-label="Take photo"><i></i></button><div class="pc"><b>0</b><span>pages</span></div></div>
+    <div class="stt"></div>`;
+  document.body.appendChild(d);document.documentElement.classList.add("v-sc");
+  const v=d.querySelector("video"),ol=d.querySelector(".ol"),ox=ol.getContext("2d"),hint=d.querySelector(".hint"),stt=d.querySelector(".stt"),pcb=d.querySelector(".pc b");
+  v.srcObject=st;try{await v.play()}catch(e){}
+  const S=lgSC={on:true,pages:0,done:0,added:0,found:0,q:Promise.resolve(),armed:true,still:0,prev:null,best:0,quad:null,busy:false,
+    status:p=>{stt.textContent=S.done<S.pages?"Reading page "+(S.done+1)+(p!=null?" · "+Math.round(p*100)+"%":"")+"…":S.pages?"✓ "+S.pages+" page"+(S.pages>1?"s":"")+" read · "+(LGD?LGD.items.length:0)+" items":""}};
+  const say=(t,ok)=>{if(hint.textContent!==t)hint.textContent=t;hint.classList.toggle("ok",!!ok)};
+  // video → screen mapping (the video fills the screen, cropped like a camera)
+  const map=()=>{const W=innerWidth,H=innerHeight,vw=v.videoWidth||1,vh=v.videoHeight||1,k=Math.max(W/vw,H/vh);return{k,ox:(W-vw*k)/2,oy:(H-vh*k)/2,W,H}};
+  const draw=()=>{const m=map(),r=devicePixelRatio||1;if(ol.width!==m.W*r){ol.width=m.W*r;ol.height=m.H*r}ox.setTransform(r,0,0,r,0,0);ox.clearRect(0,0,m.W,m.H);
+    if(!S.quad)return;const Q=S.quad.map(([x,y])=>[m.ox+x*m.k,m.oy+y*m.k]);ox.beginPath();Q.forEach(([x,y],i)=>i?ox.lineTo(x,y):ox.moveTo(x,y));ox.closePath();
+    ox.lineWidth=S.good?3:2;ox.strokeStyle=S.good?"#e0201b":"rgba(255,255,255,.85)";ox.fillStyle=S.good?"rgba(224,32,27,.10)":"rgba(255,255,255,.06)";ox.fill();ox.stroke();
+    // corner ticks
+    ox.lineWidth=5;ox.lineCap="round";Q.forEach((q,i)=>{const a=Q[(i+1)%4],b=Q[(i+3)%4];ox.beginPath();ox.moveTo(q[0]+(a[0]-q[0])*.12,q[1]+(a[1]-q[1])*.12);ox.lineTo(q[0],q[1]);ox.lineTo(q[0]+(b[0]-q[0])*.12,q[1]+(b[1]-q[1])*.12);ox.stroke()})};
+  // a small copy of the frame for checking
+  const sm=document.createElement("canvas"),sx=sm.getContext("2d",{willReadFrequently:true}),th=document.createElement("canvas"),tx=th.getContext("2d",{willReadFrequently:true});th.width=64;th.height=48;
+  const check=()=>{if(!S.on||S.busy||!v.videoWidth)return;S.busy=true;try{
+    const vw=v.videoWidth,vh=v.videoHeight,k=600/Math.min(vw,vh);sm.width=Math.round(vw*k);sm.height=Math.round(vh*k);sx.drawImage(v,0,0,sm.width,sm.height);
+    tx.drawImage(v,0,0,64,48);const t=tx.getImageData(0,0,64,48).data;let mean=0,diff=0;for(let i=0;i<t.length;i+=4){const g=(t[i]+t[i+1]+t[i+2])/3;mean+=g;if(S.prev)diff+=Math.abs(g-S.prev[i>>2])}
+    mean/=3072;diff=S.prev?diff/3072:99;S.prev=new Float32Array(3072);for(let i=0;i<t.length;i+=4)S.prev[i>>2]=(t[i]+t[i+1]+t[i+2])/3;
+    if(!S.armed){if(diff>14)S.moved=(S.moved||0)+1;if(S.moved>=2||!S.quad){S.armed=true;S.moved=0}}
+    let g=null;try{g=lgGrid(sm)}catch(e){}
+    if(!g||g.rows<8){S.quad=null;S.good=false;S.still=0;say(mean<55?"Too dark – find more light":S.armed?"Point at the count sheet":"Next page");draw();return}
+    const P=g.pts,R=P.length-1,tl=P[0][0],tr=P[0][P[0].length-1],br=P[R][P[R].length-1],bl=P[R][0];S.quad=[tl,tr,br,bl].map(([x,y])=>[x/k,y/k]);
+    const W=sm.width,H=sm.height,len=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),top=len(tl,tr),bot=len(bl,br),lef=len(tl,bl),rig=len(tr,br),
+      ang=Math.abs(Math.atan2(tr[1]-tl[1],tr[0]-tl[0]))*180/Math.PI,edge=Math.min(tl[0],bl[0],tl[1],tr[1],W-tr[0],W-br[0],H-bl[1],H-br[1]);
+    // sharpness of the table area (edges between dark text and paper)
+    const id=sx.getImageData(0,0,W,H).data;let sh=0,n=0;const x0=Math.max(1,Math.min(tl[0],bl[0])|0),x1=Math.min(W-2,Math.max(tr[0],br[0])|0),y0=Math.max(1,Math.min(tl[1],tr[1])|0),y1=Math.min(H-2,Math.max(bl[1],br[1])|0);
+    for(let y=y0;y<y1;y+=3)for(let x=x0;x<x1;x+=3){const q=(y*W+x)*4,c=id[q+1],l=4*c-id[q-3]-id[q+5]-id[q-W*4+1]-id[q+W*4+1];sh+=l*l;n++}sh=n?sh/n:0;S.best=Math.max(S.best*.995,sh);
+    let msg="",ok=false;
+    if(mean<55)msg="Too dark – find more light";
+    else if(Math.max(top,bot)<W*.55)msg="Move closer";
+    else if(edge<W*.012)msg="Move back a little – keep the whole table in view";
+    else if(Math.min(top,bot)/Math.max(top,bot)<.82||Math.min(lef,rig)/Math.max(lef,rig)<.85)msg="Hold the phone flat above the page";
+    else if(ang>15)msg="Turn the phone to line up with the page";
+    else if(!S.armed)msg="Next page";
+    else if(sh<S.best*.6||diff>5){msg="Hold still…";S.still=0}
+    else{ok=true;S.still++;msg=S.still>=2?"Hold still – taking it":"Hold still…"}
+    if(!ok)S.still=Math.min(S.still,0);S.good=ok;say(msg,ok);draw();
+    if(ok&&S.still>=3)shot()}finally{S.busy=false}};
+  const shot=async()=>{if(!v.videoWidth)return;S.armed=false;S.still=0;S.good=false;
+    const c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d").drawImage(v,0,0);
+    const f=d.querySelector(".fl");f.classList.remove("go");void f.offsetWidth;f.classList.add("go");try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}
+    S.pages++;pcb.textContent=S.pages;pcb.parentElement.classList.remove("pop");void pcb.offsetWidth;pcb.parentElement.classList.add("pop");say("Got it · next page",true);
+    // Android can take a full photo from the camera; iPhone gives the video frame (already sharp enough for the reader)
+    let blob=null;try{if(window.ImageCapture){const ic=new ImageCapture(st.getVideoTracks()[0]);blob=await lgTO(ic.takePhoto(),4000);const bm=await createImageBitmap(blob);if(bm.width*bm.height<=c.width*c.height)blob=null;bm.close&&bm.close()}}catch(e){blob=null}
+    if(!blob)blob=await new Promise(r=>c.toBlob(r,"image/jpeg",.92));const file=new File([blob],"page"+S.pages+".jpg",{type:blob.type||"image/jpeg"});
+    S.q=S.q.then(async()=>{lgMsg="";S.status(0);try{const P=await lgOcr(await lgImg(file));S.found+=P.items.length;S.added+=lgAddPage(P);lgSaveAll()}catch(e){S.err=e}S.done++;S.status()})};
+  const tick=setInterval(check,380);
+  const close=async save=>{S.on=false;clearInterval(tick);st.getTracks().forEach(t=>t.stop());d.remove();document.documentElement.classList.remove("v-sc");
+    if(!save)return;if(S.done<S.pages){lgMsg="Reading the last page"+(S.pages-S.done>1?"s":"");lgOv(lgMsg,.5);await S.q;lgOvOff()}
+    lgSC=null;if(LGD&&!LGD.items.length)LGD=null;lgSaveAll();
+    if(S.pages&&!S.found)await modal("No items found",{ok:"OK",no:"Close",msg:S.err&&S.err.message==="lib"?"The reader didn’t load. Check your internet connection and try again.":"Couldn’t find any items on those pages. Try again in better light."});
+    if(LGD)go("lenter");else render()};
+  d.addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(!b)return;const c=b.dataset.c;
+    if(c==="shot"){S.armed=true;shot()}else if(c==="done")close(true);
+    else if(c==="x"){if(S.pages)close(true);else{close(false);lgSC=null}}});
+  addEventListener("resize",draw);
+}
 /* keep scanning: after one photo, offer the camera again for the next page. The file picker is opened straight from
    the button tap (iPhone only allows it from a tap) */
 function lgNext(added){const d=document.createElement("div");d.className="ov";
@@ -1830,13 +1922,13 @@ function lgRender(){let h="";
   if(view==="large"){lgWarm();
     h=`<button class="back" data-go="home">← Home</button><div class="eye">Scan a count sheet</div><h1>Large counts</h1><p class="mute">Take a photo of a printed count sheet, or upload the count sheet PDF (all pages at once). The app reads the printed item list and makes a count page for you to fill in.</p>`;
     if(LGD&&LGD.items.length)h+=`<button class="card home" data-lgopen="1"><span class="b">${svg("list",24)}</span><span>${LGD.editId?"Continue editing":"Continue count"}<small>${lgCounted(LGD)} of ${LGD.items.length} counted · ${LGD.pages} page${LGD.pages===1?"":"s"}</small></span><span class="arr">→</span></button><button class="lgdisc" data-lgdisc="1">Discard this ${LGD.editId?"edit":"count"}</button>`;
-    h+=`<button class="pri lgscan" data-lgscan="1">📷 Scan ${LGD&&LGD.items.length?"another page":"a page"}</button><button class="ghost lgpdfb" data-lgpdf="1">📄 Upload the PDF</button>${lgKeepHtml()}`;
+    h+=`<button class="pri lgscan" data-lgsmart="1">📷 Scan ${LGD&&LGD.items.length?"more pages":"pages"}</button><button class="ghost lgpdfb" data-lgscan="1">🖼 Choose photos</button><button class="ghost lgpdfb" data-lgpdf="1">📄 Upload the PDF</button>${lgKeepHtml()}`;
     h+=`<h2>Saved large counts</h2>`+(LGS.length?`<div class="list">${LGS.map(x=>`<div class="swr" data-sid="${x.id}"><button class="swd" data-lgdelsess="${x.id}" aria-label="Delete">Delete</button><div class="it swi" data-lgview="${x.id}" style="cursor:pointer"><div><div>${nice(x.date)}</div><div class="mute" style="font-weight:400;font-size:14px">${lgCounted(x)} of ${x.items.length} counted</div></div><span class="chk" style="color:var(--mute)">→</span></div></div>`).join("")}</div><p class="mute" style="font-size:13px;margin-top:8px">Swipe a count left to delete it.</p>`:`<p class="mute">None saved yet.</p>`);
   }else if(view==="lenter"){
     if(!LGD){view="large";return lgRender()}const d=LGD;
     h=`<button class="back" data-go="large">← Large counts</button><div class="eye">${d.editId?"Editing saved count":"Temp count"}${d.store?" · Store "+esc(d.store):""}</div><h1>Large count</h1>
     <label class="mute" style="font-weight:600">Count date</label><input type="date" id="lgdt" value="${esc(d.date)}">
-    <div class="lgbar"><button class="ghost" data-lgscan="1">📷 Add page</button><button class="ghost" data-lgfix="1">${lgFix?"✓ Done fixing":"✎ Fix list"}</button></div>
+    <div class="lgbar"><button class="ghost" data-lgsmart="1">📷 Add page</button><button class="ghost" data-lgfix="1">${lgFix?"✓ Done fixing":"✎ Fix list"}</button></div>
     <input type="text" id="lgq" class="srch" placeholder="Search items…" value="${esc(lgQ)}" autocomplete="off" autocapitalize="off">`;
     const locs=[...new Set(d.items.map(it=>it.loc))];let n=0;
     for(const loc of locs){h+=`<h2 data-lgloc="1">${esc(loc)}</h2>`;
@@ -1867,9 +1959,10 @@ async function lgCancel(){const b=LGD&&LGD.editId;
   LGD=null;lgFix=false;lgSaveAll();go(b?"ldetail":"large",b)}
 document.addEventListener("click",e=>{if(view!=="lenter")return;const b=e.target.closest&&e.target.closest("#rad [data-act]");if(!b)return;
   e.stopPropagation();e.preventDefault();radHide();if(b.dataset.act==="save")lgSave();else lgCancel()},true);
-document.addEventListener("click",async e=>{const t=e.target.closest&&e.target.closest("[data-lgscan],[data-lgpdf],[data-lgopen],[data-lgview],[data-lgfix],[data-lgdel],[data-lgadd],[data-lgedit],[data-lgdelsess],[data-lgdisc]");if(!t)return;const D=t.dataset;
+document.addEventListener("click",async e=>{const t=e.target.closest&&e.target.closest("[data-lgsmart],[data-lgscan],[data-lgpdf],[data-lgopen],[data-lgview],[data-lgfix],[data-lgdel],[data-lgadd],[data-lgedit],[data-lgdelsess],[data-lgdisc]");if(!t)return;const D=t.dataset;
   if(D.lgview&&(Date.now()-swSupp<350||t.classList.contains("open")))return;
   if(D.lgdisc){if(await modal(LGD&&LGD.editId?"Discard your changes?":"Discard this count?",{ok:"Discard",msg:LGD&&LGD.editId?"The saved count stays as it was.":"The scanned list and any numbers will be cleared."})){LGD=null;lgFix=false;lgSaveAll();render()}return}
+  if(D.lgsmart){lgSmart();return}
   if(D.lgscan){lgFile.click();return}
   if(D.lgpdf){lgPdf.click();return}
   if(D.lgopen){go("lenter");return}
