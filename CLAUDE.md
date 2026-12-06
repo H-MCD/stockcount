@@ -170,6 +170,8 @@ re-asking. Keep it up to date whenever a decision or feature changes.
   removed from Settings; Sticker CSS left in place but unused; old `TH.look` values ignored). Classic hides the
   sticker-only count header bits (`.pgt`, `.pgm`).
 - Green theme (he wants black/red). Export option / custom domain not needed.
+- 6 Dec: shown mockups for green/black/red (Forest, Paper green, Racing) and yellow/black/lavender/white (Night,
+  Daylight, Bold) — owner: "let it stay as it is" (Paper look stays).
 
 ## Open items (as of 25 Nov 2026)
 - GitHub Pages deploy failed once (deploy step only); "Re-run" via the API returned 500, so a new commit to `main`
