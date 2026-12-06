@@ -133,6 +133,16 @@ re-asking. Keep it up to date whenever a decision or feature changes.
   same time as the table reader; `tessCol` waits for `lgWGate`. Paddle cells are cut to their ink (not the
   description column), empty cells skipped, IL / status / IN columns not read (found from the first 4 rows).
   Test over http (service workers need it): /tmp/t51.py serves the repo on localhost:8766.
+- **Smart camera (6 Dec, branch `smart-cam`):** Large counts main button "📷 Scan pages" (and "📷 Add page") opens
+  `lgSmart`: getUserMedia back camera (ideal 3840×2160) full screen (`#lgsc`, `html.v-sc`). Every 380 ms a 600 px copy
+  of the frame runs `lgGrid` → red outline of the table + hint: Too dark / Move closer / Move back / Hold the phone
+  flat (top vs bottom width) / Turn the phone / Hold still (frame difference + sharpness vs best seen). Good for 3
+  checks in a row → auto photo (flash, page counter). Then it waits for the scene to change ("Next page") before the
+  next auto photo. Manual shutter too. Photo = full video frame (Android: `ImageCapture.takePhoto`). Pages are read
+  in the background (`lgSC.q`, `lgAddPage`), progress in the camera's status line (`lgOv` routes there while
+  `lgSC.on`). Done / ✕ → waits for the last page → temp count page. No camera / denied → the old picker (`lgCam`).
+  "🖼 Choose photos" = old library picker; PDF unchanged. Test: /tmp/t54.py (Chromium fake camera from a .y4m made
+  with ffmpeg from the owner's photo; 1080×1440 frames gave 33/33 items + 1 extra, 31 names, 32 units).
 - **Rejected (1 Dec): a word list / dictionary to fix names.** Owner: the item names change all the time, the sheet
   was just a sample — names must come from the page only, no guessing from a fixed list.
 - Sub unit: if a row reaches "IN" with no INR/SLV seen → none; if unknown → INR (most rows have INR).
