@@ -57,6 +57,8 @@ re-asking. Keep it up to date whenever a decision or feature changes.
   show "~".
 
 ## Large counts (Nov 2026, branch `large-counts`)
+- **Names on screen (6 Dec):** the normal count is shown as **Daily counts** (home hero, was "Ready to count?"); Large
+  counts are shown as **Weekly / Monthly Counts** everywhere. Code names (`lg*`, `view==='large'`, `sc.lg`) unchanged.
 - Separate section from the normal count: Home → **Large Counts**. Owner scans the store's printed
   "Inventory Count List" sheets (8 pages, ~33 items each: IL, Item no., Status, Description, Case Unit / Sub Unit /
   Unit columns like CSE / INR / SLV / BOX / IN). **Only the printed text is read** — he writes/enters the numbers in

@@ -671,7 +671,7 @@ function saveDraft(){try{if(!hasDraft()&&!editId){localStorage.removeItem("sc.dr
 function clearDraft(){drafts={};done={};draftDate=today();editId=null;secTab=SECTIONS[0];qry="";try{localStorage.removeItem("sc.draft")}catch(e){}}
 loadDraft();
 function homeHero(){const last=sessions.map(s=>s.date).sort().pop();const ld=last?new Date(last+"T12:00:00").toLocaleDateString(undefined,{day:"numeric",month:"short"}):"–";
-return `<div class="hero holo"><div class="eye">${new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"})}</div><h1>Ready to count?</h1><button class="pri" data-go="enter">${hasDraft()||editId?"Continue count":"+ Start new count"}</button>${hasDraft()&&!editId?`<button class="dsc" data-act="discard">Discard unsaved count</button>`:""}</div>`}
+return `<div class="hero holo"><div class="eye">${new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"})}</div><h1>Daily counts</h1><button class="pri" data-go="enter">${hasDraft()||editId?"Continue count":"+ Start new count"}</button>${hasDraft()&&!editId?`<button class="dsc" data-act="discard">Discard unsaved count</button>`:""}</div>`}
 const calcText=(r,v)=>{const x=num(v||"");return x==null?"Each box = "+r.mult+" units":"= "+(apx(v||"")?"~":"")+fmtN(x*r.mult)+" units"};
 function trailAdd(i,b,v){const r=i.dataset.r,k=i.dataset.k;if(!r||!k)return;const dr=drafts[r]=drafts[r]||{},tr=dr.t=dr.t||{};let a=tr[k]||[];
   const sum=a.reduce((x,y)=>x+y,0);if(!a.length||Math.abs(sum-b)>1e-9)a=b?[b]:[];tr[k]=a.concat(v)}
@@ -701,7 +701,7 @@ function render(){
     h=`${homeHero()}<div style="display:grid;gap:14px">
     
     <button class="card home holo" data-go="history"><span class="b">${svg("check",24)}</span><span>Previous Counts<small>${sessions.length} saved</small></span><span class="arr">→</span></button>
-    <button class="card home holo" data-go="large"><span class="b">${svg("box",24)}</span><span>Large Counts<small>Scan a count sheet · ${LGS.length} saved</small></span><span class="arr">→</span></button>
+    <button class="card home holo" data-go="large"><span class="b">${svg("box",24)}</span><span>Weekly / Monthly Counts<small>Scan a count sheet · ${LGS.length} saved</small></span><span class="arr">→</span></button>
     <button class="card home holo" data-go="manage"><span class="b">${svg("list",24)}</span><span>Manage Rows<small>${rows.filter(r=>r.active).length} of ${rows.length} rows active</small></span><span class="arr">→</span></button>
     <button class="card home holo" data-go="settings"><span class="b">${svg("sliders",24)}</span><span>Settings<small>Face ID lock, colour &amp; font</small></span><span class="arr">→</span></button></div>`;
   }else if(view==="enter"){
@@ -1924,13 +1924,13 @@ const lgPdf=document.createElement("input");lgPdf.type="file";lgPdf.accept="appl
 lgPdf.addEventListener("change",()=>{const f=lgPdf.files;lgScan(f).finally(()=>{lgPdf.value=""})});
 function lgRender(){let h="";
   if(view==="large"){lgWarm();
-    h=`<button class="back" data-go="home">← Home</button><div class="eye">Scan a count sheet</div><h1>Large counts</h1><p class="mute">Take a photo of a printed count sheet, or upload the count sheet PDF (all pages at once). The app reads the printed item list and makes a count page for you to fill in.</p>`;
+    h=`<button class="back" data-go="home">← Home</button><div class="eye">Scan a count sheet</div><h1>Weekly / monthly counts</h1><p class="mute">Take a photo of a printed count sheet, or upload the count sheet PDF (all pages at once). The app reads the printed item list and makes a count page for you to fill in.</p>`;
     if(LGD&&LGD.items.length)h+=`<button class="card home" data-lgopen="1"><span class="b">${svg("list",24)}</span><span>${LGD.editId?"Continue editing":"Continue count"}<small>${lgCounted(LGD)} of ${LGD.items.length} counted · ${LGD.pages} page${LGD.pages===1?"":"s"}</small></span><span class="arr">→</span></button><button class="lgdisc" data-lgdisc="1">Discard this ${LGD.editId?"edit":"count"}</button>`;
     h+=`<button class="pri lgscan" data-lgsmart="1">📷 Scan ${LGD&&LGD.items.length?"more pages":"pages"}</button><button class="ghost lgpdfb" data-lgscan="1">🖼 Choose photos</button><button class="ghost lgpdfb" data-lgpdf="1">📄 Upload the PDF</button>${lgKeepHtml()}`;
-    h+=`<h2>Saved large counts</h2>`+(LGS.length?`<div class="list">${LGS.map(x=>`<div class="swr" data-sid="${x.id}"><button class="swd" data-lgdelsess="${x.id}" aria-label="Delete">Delete</button><div class="it swi" data-lgview="${x.id}" style="cursor:pointer"><div><div>${nice(x.date)}</div><div class="mute" style="font-weight:400;font-size:14px">${lgCounted(x)} of ${x.items.length} counted</div></div><span class="chk" style="color:var(--mute)">→</span></div></div>`).join("")}</div><p class="mute" style="font-size:13px;margin-top:8px">Swipe a count left to delete it.</p>`:`<p class="mute">None saved yet.</p>`);
+    h+=`<h2>Saved weekly / monthly counts</h2>`+(LGS.length?`<div class="list">${LGS.map(x=>`<div class="swr" data-sid="${x.id}"><button class="swd" data-lgdelsess="${x.id}" aria-label="Delete">Delete</button><div class="it swi" data-lgview="${x.id}" style="cursor:pointer"><div><div>${nice(x.date)}</div><div class="mute" style="font-weight:400;font-size:14px">${lgCounted(x)} of ${x.items.length} counted</div></div><span class="chk" style="color:var(--mute)">→</span></div></div>`).join("")}</div><p class="mute" style="font-size:13px;margin-top:8px">Swipe a count left to delete it.</p>`:`<p class="mute">None saved yet.</p>`);
   }else if(view==="lenter"){
     if(!LGD){view="large";return lgRender()}const d=LGD;
-    h=`<button class="back" data-go="large">← Large counts</button><div class="eye">${d.editId?"Editing saved count":"Temp count"}${d.store?" · Store "+esc(d.store):""}</div><h1>Large count</h1>
+    h=`<button class="back" data-go="large">← Weekly / monthly</button><div class="eye">${d.editId?"Editing saved count":"Temp count"}${d.store?" · Store "+esc(d.store):""}</div><h1>Weekly / monthly count</h1>
     <label class="mute" style="font-weight:600">Count date</label><input type="date" id="lgdt" value="${esc(d.date)}">
     <div class="lgbar"><button class="ghost" data-lgsmart="1">📷 Add page</button><button class="ghost" data-lgfix="1">${lgFix?"✓ Done fixing":"✎ Fix list"}</button></div>
     <input type="text" id="lgq" class="srch" placeholder="Search items…" value="${esc(lgQ)}" autocomplete="off" autocapitalize="off">`;
@@ -1943,7 +1943,7 @@ function lgRender(){let h="";
     h+=`<p class="mute" id="lgnores" style="display:none">No items match your search.</p>`;
   }else if(view==="ldetail"){
     const x=LGS.find(q=>q.id===arg);if(!x){view="large";return lgRender()}
-    h=`<button class="back" data-go="large">← Large counts</button><div class="eye">Saved large count${x.store?" · Store "+esc(x.store):""}</div><h1>${nice(x.date)}</h1><div class="acts"><button class="pri" data-lgedit="${x.id}">✎ Edit</button><button class="del" data-lgdelsess="${x.id}">🗑 Delete</button></div>`;
+    h=`<button class="back" data-go="large">← Weekly / monthly</button><div class="eye">Saved weekly / monthly count${x.store?" · Store "+esc(x.store):""}</div><h1>${nice(x.date)}</h1><div class="acts"><button class="pri" data-lgedit="${x.id}">✎ Edit</button><button class="del" data-lgdelsess="${x.id}">🗑 Delete</button></div>`;
     const locs=[...new Set(x.items.map(it=>it.loc))];let n=0;
     for(const loc of locs){h+=`<h2>${esc(loc)}</h2><div class="card" style="padding:0;overflow:hidden">${x.items.filter(q=>q.loc===loc).map(it=>{n++;const ks=lgKeys(it),v=it.v||{};
       return `<div class="dr"><div class="rh"><span class="num">${String(n).padStart(2,"0")}</span>${esc(it.name)}</div><div class="tiles" style="grid-template-columns:repeat(${ks.length||1},1fr)">${ks.map(k=>`<div class="tile"><span>${esc(it.u[k])}</span><b>${v[k]?esc(v[k]):"–"}</b></div>`).join("")}</div></div>`}).join("")}</div>`}}
@@ -1959,7 +1959,7 @@ async function lgSave(){document.querySelectorAll("[data-base]").forEach(commitA
   if(d.editId)LGS=LGS.map(q=>q.id===d.editId?x:q);else LGS.unshift(x);
   LGD=null;lgFix=false;lgSaveAll();go("ldetail",x.id);try{crateRain(items.filter(it=>Object.keys(it.v).length).map(()=>({section:"Stock room"})))}catch(e){}}
 async function lgCancel(){const b=LGD&&LGD.editId;
-  if(LGD&&!b&&LGD.items.length&&!(await modal("Discard this large count?",{ok:"Discard",msg:"The scanned list and any numbers will be cleared."})))return;
+  if(LGD&&!b&&LGD.items.length&&!(await modal("Discard this count?",{ok:"Discard",msg:"The scanned list and any numbers will be cleared."})))return;
   LGD=null;lgFix=false;lgSaveAll();go(b?"ldetail":"large",b)}
 document.addEventListener("click",e=>{if(view!=="lenter")return;const b=e.target.closest&&e.target.closest("#rad [data-act]");if(!b)return;
   e.stopPropagation();e.preventDefault();radHide();if(b.dataset.act==="save")lgSave();else lgCancel()},true);
@@ -1975,9 +1975,9 @@ document.addEventListener("click",async e=>{const t=e.target.closest&&e.target.c
   if(D.lgdel){LGD.items=LGD.items.filter(x=>x.no!==D.lgdel);delete LGD.v[D.lgdel];if(!LGD.items.length&&!LGD.editId){LGD=null;lgFix=false;lgSaveAll();go("large");return}lgSaveAll();render();return}
   if(D.lgadd){const i=document.getElementById("lgnew"),nm=(i.value||"").trim().toUpperCase();if(!nm)return;const loc=LGD.items.length?LGD.items[LGD.items.length-1].loc:"Extra";
     LGD.items.push({no:"ADD-"+uid().slice(-6).toUpperCase(),name:nm,loc,u:{c:"CSE",s:"INR",n:"IN"}});lgSaveAll();render();return}
-  if(D.lgedit){if(lgHasVals(LGD)&&!LGD.editId&&!(await modal("Replace unsaved large count?",{ok:"Replace",msg:"Your unsaved large count will be cleared."})))return;
+  if(D.lgedit){if(lgHasVals(LGD)&&!LGD.editId&&!(await modal("Replace unsaved count?",{ok:"Replace",msg:"Your unsaved weekly / monthly count will be cleared."})))return;
     const x=LGS.find(q=>q.id===D.lgedit);LGD={editId:x.id,date:x.date,store:x.store||"",pages:x.pages||0,items:x.items.map(it=>({no:it.no,name:it.name,loc:it.loc,u:Object.assign({},it.u)})),v:Object.fromEntries(x.items.map(it=>[it.no,Object.assign({},it.v||{})]))};lgFix=false;lgSaveAll();go("lenter");return}
-  if(D.lgdelsess){e.stopPropagation();if(await modal("Delete this large count?",{ok:"Delete",msg:"This can’t be undone."})){await collapseRow(D.lgdelsess);LGS=LGS.filter(q=>q.id!==D.lgdelsess);if(LGD&&LGD.editId===D.lgdelsess)LGD.editId=null;lgSaveAll();if(view==="large")render();else go("large")}else closeSwipes();return}});
+  if(D.lgdelsess){e.stopPropagation();if(await modal("Delete this count?",{ok:"Delete",msg:"This can’t be undone."})){await collapseRow(D.lgdelsess);LGS=LGS.filter(q=>q.id!==D.lgdelsess);if(LGD&&LGD.editId===D.lgdelsess)LGD.editId=null;lgSaveAll();if(view==="large")render();else go("large")}else closeSwipes();return}});
 document.addEventListener("input",e=>{const t=e.target;if(!t.dataset)return;
   if(t.dataset.lg&&LGD){const p=t.dataset.lg.split("|");(LGD.v[p[0]]=LGD.v[p[0]]||{})[p[1]]=t.value;lgSaveAll();const c=t.closest(".lgi"),it=LGD.items.find(x=>x.no===p[0]);if(c&&it)c.classList.toggle("got",lgKeys(it).some(k=>(LGD.v[p[0]]||{})[k]))}
   if(t.id==="lgdt"&&LGD){LGD.date=t.value||today();lgSaveAll()}
