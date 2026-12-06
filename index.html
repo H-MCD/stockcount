@@ -1584,6 +1584,10 @@ function lgGrid(cv){const W=cv.width,Hh=cv.height,s=Math.min(1,1100/Math.max(W,H
     // the whole way through the middle rows
     const n=rows.length;return n>=12&&cover(v,true,yAt(rows[3],v.c),yAt(rows[n-4],v.c))>.6});
   if(cols.length<4)return null;
+  // the last column ("Unit") often has a fainter right border at the page edge: take it at a lower bar if it sits a
+  // sensible column-width to the right
+  {const L=cols[cols.length-1],wPrev=L.c-cols[cols.length-2].c,ext=Vs.filter(v=>v.c>L.c+wPrev*.35&&v.c<L.c+wPrev*1.6&&Math.abs(v.m-L.m)<.06).map(v=>({v,cv:cover(v,true,yAt(top,v.c),yAt(bot,v.c))})).filter(o=>o.cv>.45).sort((a,b)=>b.cv-a.cv)[0];
+    if(ext)cols.push(ext.v)}
   const S=1/s,P=(hl,vl)=>{const yy=(hl.b+hl.m*vl.b)/(1-hl.m*vl.m),xx=vl.b+vl.m*yy;return[xx*S,yy*S]};
   return{pts:rows.map(r=>cols.map(v=>P(r,v))),rows:rows.length-1,cols:cols.length-1}}
 function lgTable(cv,gr){ // redraw the table flat, one cell at a time; blank out the ruled lines
@@ -1864,7 +1868,7 @@ async function lgSmart(){
   // a small copy of the frame for checking
   const sm=document.createElement("canvas"),sx=sm.getContext("2d",{willReadFrequently:true}),th=document.createElement("canvas"),tx=th.getContext("2d",{willReadFrequently:true});th.width=64;th.height=48;
   const check=()=>{if(!S.on||S.busy||!v.videoWidth)return;S.busy=true;try{
-    const vw=v.videoWidth,vh=v.videoHeight,k=600/Math.min(vw,vh);sm.width=Math.round(vw*k);sm.height=Math.round(vh*k);sx.drawImage(v,0,0,sm.width,sm.height);
+    const vw=v.videoWidth,vh=v.videoHeight,k=800/Math.min(vw,vh);sm.width=Math.round(vw*k);sm.height=Math.round(vh*k);sx.drawImage(v,0,0,sm.width,sm.height);
     tx.drawImage(v,0,0,64,48);const t=tx.getImageData(0,0,64,48).data;let mean=0,diff=0;for(let i=0;i<t.length;i+=4){const g=(t[i]+t[i+1]+t[i+2])/3;mean+=g;if(S.prev)diff+=Math.abs(g-S.prev[i>>2])}
     mean/=3072;diff=S.prev?diff/3072:99;S.prev=new Float32Array(3072);for(let i=0;i<t.length;i+=4)S.prev[i>>2]=(t[i]+t[i+1]+t[i+2])/3;
     if(!S.armed){if(diff>14)S.moved=(S.moved||0)+1;if(S.moved>=2||!S.quad){S.armed=true;S.moved=0}}
