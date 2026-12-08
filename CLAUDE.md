@@ -171,6 +171,9 @@ re-asking. Keep it up to date whenever a decision or feature changes.
 - **Sticker look dropped (4 Dec):** owner doesn't want it. App is always Classic (`stk` class never set, Look picker
   removed from Settings; Sticker CSS left in place but unused; old `TH.look` values ignored). Classic hides the
   sticker-only count header bits (`.pgt`, `.pgm`).
+- **No descriptions (8 Dec):** owner asked to remove all descriptions: help paragraphs, Settings explanations, page
+  taglines ("Your history", "Make it yours", "Scan a count sheet"…), home card subtitles that only describe. Kept: counts
+  ("0 saved", "16 of 16 rows active"), empty-state lines, dialog messages, status lines. Don't add new help text.
 - Green theme (he wants black/red). Export option / custom domain not needed.
 - 6 Dec: shown mockups for green/black/red (Forest, Paper green, Racing) and yellow/black/lavender/white (Night,
   Daylight, Bold) — owner: "let it stay as it is" (Paper look stays).
