@@ -701,9 +701,9 @@ function render(){
     h=`${homeHero()}<div style="display:grid;gap:14px">
     
     <button class="card home holo" data-go="history"><span class="b">${svg("check",24)}</span><span>Previous Counts<small>${sessions.length} saved</small></span><span class="arr">→</span></button>
-    <button class="card home holo" data-go="large"><span class="b">${svg("box",24)}</span><span>Full Counts<small>Scan a count sheet · ${LGS.length} saved</small></span><span class="arr">→</span></button>
+    <button class="card home holo" data-go="large"><span class="b">${svg("box",24)}</span><span>Full Counts<small>${LGS.length} saved</small></span><span class="arr">→</span></button>
     <button class="card home holo" data-go="manage"><span class="b">${svg("list",24)}</span><span>Manage Rows<small>${rows.filter(r=>r.active).length} of ${rows.length} rows active</small></span><span class="arr">→</span></button>
-    <button class="card home holo" data-go="settings"><span class="b">${svg("sliders",24)}</span><span>Settings<small>Face ID lock, colour &amp; font</small></span><span class="arr">→</span></button></div>`;
+    <button class="card home holo" data-go="settings"><span class="b">${svg("sliders",24)}</span><span>Settings</span><span class="arr">→</span></button></div>`;
   }else if(view==="enter"){
     h=editId?`<button class="back" data-act="leave">← Back</button><div class="eye">Editing session</div><h1>Edit counts</h1>
     <label class="mute" style="font-weight:600">Count date</label><input type="date" id="dt" value="${draftDate}">`:``;
@@ -721,9 +721,9 @@ function render(){
     }
     h+=`<p class="mute" id="nores" style="display:none">No rows match your search.</p>`;
   }else if(view==="history"){
-    h=`<button class="back" data-go="home">← Home</button><div class="eye">Your history</div><h1>Previous counts</h1><p class="mute">Every saved session, right here on this device.</p>`;
+    h=`<button class="back" data-go="home">← Home</button><h1>Previous counts</h1>`;
     h+=sessions.length?`<div class="list">${sessions.map(s=>`<div class="swr" data-sid="${s.id}"><button class="swd" data-delsess="${s.id}" aria-label="Delete">Delete</button><div class="it swi" data-open="${s.id}" style="cursor:pointer"><div><div>${nice(s.date)}</div><div class="mute" style="font-weight:400;font-size:14px">${s.entries.length} rows</div></div><span class="chk" style="color:var(--mute)">→</span></div></div>`).join("")}</div>`
-    :`<div class="empty"><div class="b">☑</div><h3>No counts saved yet</h3><p class="mute">When you finish a stock count, it will appear here for you to revisit.</p><button class="pri" style="width:auto;padding:0 28px" data-go="enter">+ Start a count</button></div>`;
+    :`<div class="empty"><div class="b">☑</div><h3>No counts saved yet</h3><button class="pri" style="width:auto;padding:0 28px" data-go="enter">+ Start a count</button></div>`;
   }else if(view==="detail"){
     const s=sessions.find(x=>x.id===arg);
     if(!s){return go("history")}
@@ -732,9 +732,9 @@ function render(){
     for(const sec of SECTIONS){const es=s.entries.filter(e=>e.section===sec);if(!es.length)continue;
       h+=`<h2>${sec}</h2><div class="card" style="padding:0;overflow:hidden">${es.map(e=>{n++;return `<div class="dr"><div class="rh"><span class="num">${String(n).padStart(2,"0")}</span>${esc(e.name)}${e.tr?`<button class="adds" data-trail="1" aria-expanded="false">Adds</button>`:""}</div><div class="tiles" style="grid-template-columns:repeat(${3-eOff(e).length||1},1fr)">${eOff(e).includes("b")?"":T(EL(e,"b")+(e.mult===1?"":" (×"+e.mult+")"),e.boxes==null?null:e.boxes*e.mult,AP(e,"b"))}${eOff(e).includes("i")?"":T(EL(e,"i"),e.inners,AP(e,"i"))}${eOff(e).includes("n")?"":T(EL(e,"n"),e.individuals,AP(e,"n"))}</div>${e.tr?trailBox(e):""}</div>`}).join("")}</div>`}
   }else if(view==="settings"){
-    h=`<button class="back" data-go="home">← Home</button><div class="eye">Make it yours</div><h1>Settings</h1>${lockCard()}${syCard()}${themeCard()}`;
+    h=`<button class="back" data-go="home">← Home</button><h1>Settings</h1>${lockCard()}${syCard()}${themeCard()}`;
   }else if(view==="manage"){
-    h=`<button class="back" data-go="home">← Home</button><div class="eye">Your count, your way</div><h1>Manage rows</h1>
+    h=`<button class="back" data-go="home">← Home</button><h1>Manage rows</h1>
     <input type="text" id="mq" class="srch" placeholder="Search rows…" value="${esc(mq)}" autocomplete="off" autocapitalize="off">
     <div class="card"><label class="mute" style="font-weight:600">Section</label><select id="ms">${SECTIONS.map(s=>`<option${s===mSection?" selected":""}>${s}</option>`).join("")}</select>
     <label class="mute" style="font-weight:600">Row name</label><input type="text" id="mn" placeholder="For example, Seasonal pies">
@@ -1328,7 +1328,7 @@ function syCard(){
   const on=!!SY.url;
   const steps=`<ol class="mute" style="padding-left:20px;margin:10px 0 0;line-height:1.55;font-size:14px"><li>Make a new Google Sheet, then <b>Extensions → Apps Script</b>.</li><li>Tap <b>Copy script</b> below and paste it over everything in the editor.</li><li>Change <b>CHANGE-ME</b> near the top to your own long secret password.</li><li><b>Deploy → New deployment → Web app</b>. Execute as <b>Me</b>, who has access <b>Anyone</b>. Allow the permissions it asks for.</li><li>Copy the <b>Web app URL</b> into the box below, type the same password as the key, and tap Connect.</li></ol>`;
   return `<div class="card"><div class="ct">Cloud sync</div>
-  <p class="mute" style="margin:0 0 12px">Saves your rows and counts to your own Google Sheet, so you can reach them from any device or website. Counting works without internet, and anything new is sent when you’re back online.</p>
+  
   <p id="sysum" style="margin:0 0 12px;font-weight:600">${esc(syLine())}</p>
   ${on?`<div class="segs" style="grid-template-columns:repeat(2,1fr)"><button class="seg" data-sy="now">Sync now</button><button class="seg" data-sy="off">Disconnect</button></div>`
   :`<input type="text" id="syurl" placeholder="Web app URL (https://script.google.com/…/exec)" autocomplete="off" autocapitalize="off" spellcheck="false"><input type="password" id="sykey" placeholder="Secret key" autocomplete="off"><button class="pri" data-sy="connect">Connect</button>`}
@@ -1343,12 +1343,12 @@ function moveInd(first){const t=document.getElementById("tabs");if(!t)return;if(
 function celebrate(){if(!motionOn())return;logoPlay("react");const o=document.createElement("div");o.className="cel";o.innerHTML='<svg viewBox="0 0 80 80" width="96" height="96" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="40" cy="40" r="34" class="cc"/><path d="M26 41l10 10 19-21" class="ck"/></svg><div>Saved</div>';document.body.appendChild(o);setTimeout(()=>o.classList.add("out"),950);setTimeout(()=>o.remove(),1250)}
 function themeCard(){
   const seg=(k,v,l)=>`<button class="seg${TH.mode===v?" on":""}" data-mode="${v}">${l}</button>`;const mo=motionOn(),mseg=(v,l)=>`<button class="seg${(v==="on")===mo?" on":""}" data-mot="${v}">${l}</button>`;
-  return `<div class="card"><div class="ct">Look</div><p class="mute" style="margin:0 0 12px">${TH.look==="classic"?"Classic: black and red, light or dark.":"Paper: ivory card with pressed-in numbers. Always light."}</p><div class="segs" style="grid-template-columns:repeat(2,1fr)"><button class="seg${TH.look!=="classic"?" on":""}" data-look="paper">Paper</button><button class="seg${TH.look==="classic"?" on":""}" data-look="classic">Classic</button></div></div>${TH.look==="classic"?`<div class="card"><div class="ct">Appearance</div><p class="mute" style="margin:0 0 12px">Light or dark</p><div class="segs">${seg("m","system","Auto")}${seg("m","dark","Dark")}${seg("m","light","Light")}</div></div>`:""}
-  <div class="card"><div class="ct">Motion</div><p class="mute" style="margin:0 0 12px">Animations and transitions. Turn off to reduce motion.</p><div class="segs" style="grid-template-columns:repeat(2,1fr)">${mseg("on","Animations on")}${mseg("off","Reduce motion")}</div></div>
-  <div class="card"><div class="ct">Graphics</div><p class="mute" style="margin:0 0 12px">${(TH.gfx==="low")?"Low: a simpler particle logo, a plain tick when you save, and no background blur. Easier on the battery.":"High: the full particle logo, falling crates when you save, and glass blur. Uses more battery."} Reduce motion above turns all of it off.</p><div class="segs" style="grid-template-columns:repeat(2,1fr)"><button class="seg${TH.gfx!=="low"?" on":""}" data-gfx="high">High</button><button class="seg${TH.gfx==="low"?" on":""}" data-gfx="low">Low</button></div></div>
-  <div class="card"><div class="ct">Holographic cards</div><p class="mute" style="margin:0 0 12px">${TH.gfx==="low"?"Needs High graphics.":holoMode()==="tilt"?"The home cards shimmer and tilt as you tilt your phone, and also follow your finger.":holoMode()==="touch"?"The home cards shimmer and tilt as you drag a finger across them.":"Off."}${holo.msg?" "+esc(holo.msg):""}</p><div class="segs"><button class="seg${holoMode()==="tilt"?" on":""}" data-holo="tilt">Tilt</button><button class="seg${holoMode()==="touch"?" on":""}" data-holo="touch">Touch</button><button class="seg${holoMode()==="off"?" on":""}" data-holo="off">Off</button></div></div>
-  <div class="card"><div class="ct">Time of day</div><p class="mute" style="margin:0 0 12px">${TH.tod===false?"Off. The background keeps one steady glow.":todInfo()[0]+": the background has "+todInfo()[2]+", and it shifts through the day."}</p><div class="segs" style="grid-template-columns:repeat(2,1fr)"><button class="seg${TH.tod!==false?" on":""}" data-tod="on">On</button><button class="seg${TH.tod===false?" on":""}" data-tod="off">Off</button></div></div>
-  <div class="card"><div class="ct">Colour</div><p class="mute" style="margin:0 0 14px">${ACCENTS[TH.accent][0]}</p><div class="sw">${Object.entries(ACCENTS).map(([k,v])=>`<button class="swb${TH.accent===k?" on":""}" data-acc="${k}" aria-label="${v[0]}" style="--c:${v[2]}"></button>`).join("")}</div></div>
+  return `<div class="card"><div class="ct">Look</div><div class="segs" style="grid-template-columns:repeat(2,1fr)"><button class="seg${TH.look!=="classic"?" on":""}" data-look="paper">Paper</button><button class="seg${TH.look==="classic"?" on":""}" data-look="classic">Classic</button></div></div>${TH.look==="classic"?`<div class="card"><div class="ct">Appearance</div><div class="segs">${seg("m","system","Auto")}${seg("m","dark","Dark")}${seg("m","light","Light")}</div></div>`:""}
+  <div class="card"><div class="ct">Motion</div><div class="segs" style="grid-template-columns:repeat(2,1fr)">${mseg("on","Animations on")}${mseg("off","Reduce motion")}</div></div>
+  <div class="card"><div class="ct">Graphics</div><div class="segs" style="grid-template-columns:repeat(2,1fr)"><button class="seg${TH.gfx!=="low"?" on":""}" data-gfx="high">High</button><button class="seg${TH.gfx==="low"?" on":""}" data-gfx="low">Low</button></div></div>
+  <div class="card"><div class="ct">Holographic cards</div><div class="segs"><button class="seg${holoMode()==="tilt"?" on":""}" data-holo="tilt">Tilt</button><button class="seg${holoMode()==="touch"?" on":""}" data-holo="touch">Touch</button><button class="seg${holoMode()==="off"?" on":""}" data-holo="off">Off</button></div></div>
+  <div class="card"><div class="ct">Time of day</div><div class="segs" style="grid-template-columns:repeat(2,1fr)"><button class="seg${TH.tod!==false?" on":""}" data-tod="on">On</button><button class="seg${TH.tod===false?" on":""}" data-tod="off">Off</button></div></div>
+  <div class="card"><div class="ct">Colour</div><div class="sw">${Object.entries(ACCENTS).map(([k,v])=>`<button class="swb${TH.accent===k?" on":""}" data-acc="${k}" aria-label="${v[0]}" style="--c:${v[2]}"></button>`).join("")}</div></div>
   <div class="card"><div class="ct">Font</div><div class="fonts">${Object.entries(FONTS).map(([k,v])=>`<button class="fnt${TH.font===k?" on":""}" data-fnt="${k}"><span style="font-family:${v[2]};font-weight:${v[4]};font-size:26px">Aa</span><span style="font-family:${v[3]};font-size:13px">${v[0]}</span></button>`).join("")}</div></div>`}
 const LK="sc.lock";
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
@@ -1379,7 +1379,7 @@ async function lockOn(){busy=true;
 }
 async function lockOff(){try{await verify();localStorage.removeItem(LK);lockMsg="Lock is off."}catch(e){lockMsg="Couldn’t verify, so the lock is still on."}if(view==="settings")render()}
 function lockCard(){const on=!!lsGet(LK);
-  return `<div class="card" style="margin-top:22px"><div class="ct">Face ID lock</div><p class="mute" style="margin:0 0 12px">${on?"On. The app asks for Face ID every time you open it or come back to it.":"Off. Turn it on to ask for Face ID when the app opens."}</p>${lockMsg?`<p style="margin:0 0 12px;font-weight:600">${esc(lockMsg)}</p>`:""}<button class="ghost" style="width:100%" data-act="${on?"lockoff":"lockon"}">${on?"Turn off Face ID lock":"Turn on Face ID lock"}</button></div>`}
+  return `<div class="card" style="margin-top:22px"><div class="ct">Face ID lock</div>${lockMsg?`<p style="margin:0 0 12px;font-weight:600">${esc(lockMsg)}</p>`:""}<button class="ghost" style="width:100%" data-act="${on?"lockoff":"lockon"}">${on?"Turn off Face ID lock":"Turn on Face ID lock"}</button></div>`}
 document.addEventListener("visibilitychange",()=>{if(document.hidden){if(!busy)lastHide=Date.now()}else if(lsGet(LK)&&lastHide){lastHide=0;isLocked=true;lockFail=0;lockMsg="";showLock()}});
 window.addEventListener("pageshow",e=>{if(e.persisted&&lsGet(LK)){isLocked=true;showLock()}});
 showLock();
@@ -1924,10 +1924,10 @@ const lgPdf=document.createElement("input");lgPdf.type="file";lgPdf.accept="appl
 lgPdf.addEventListener("change",()=>{const f=lgPdf.files;lgScan(f).finally(()=>{lgPdf.value=""})});
 function lgRender(){let h="";
   if(view==="large"){lgWarm();
-    h=`<button class="back" data-go="home">← Home</button><div class="eye">Scan a count sheet</div><h1>Full counts</h1><p class="mute">Take a photo of a printed count sheet, or upload the count sheet PDF (all pages at once). The app reads the printed item list and makes a count page for you to fill in.</p>`;
+    h=`<button class="back" data-go="home">← Home</button><h1>Full counts</h1>`;
     if(LGD&&LGD.items.length)h+=`<button class="card home" data-lgopen="1"><span class="b">${svg("list",24)}</span><span>${LGD.editId?"Continue editing":"Continue count"}<small>${lgCounted(LGD)} of ${LGD.items.length} counted · ${LGD.pages} page${LGD.pages===1?"":"s"}</small></span><span class="arr">→</span></button><button class="lgdisc" data-lgdisc="1">Discard this ${LGD.editId?"edit":"count"}</button>`;
     h+=`<button class="pri lgscan" data-lgsmart="1">📷 Scan ${LGD&&LGD.items.length?"more pages":"pages"}</button><button class="ghost lgpdfb" data-lgscan="1">🖼 Choose photos</button><button class="ghost lgpdfb" data-lgpdf="1">📄 Upload the PDF</button>${lgKeepHtml()}`;
-    h+=`<h2>Saved full counts</h2>`+(LGS.length?`<div class="list">${LGS.map(x=>`<div class="swr" data-sid="${x.id}"><button class="swd" data-lgdelsess="${x.id}" aria-label="Delete">Delete</button><div class="it swi" data-lgview="${x.id}" style="cursor:pointer"><div><div>${nice(x.date)}</div><div class="mute" style="font-weight:400;font-size:14px">${lgCounted(x)} of ${x.items.length} counted</div></div><span class="chk" style="color:var(--mute)">→</span></div></div>`).join("")}</div><p class="mute" style="font-size:13px;margin-top:8px">Swipe a count left to delete it.</p>`:`<p class="mute">None saved yet.</p>`);
+    h+=`<h2>Saved full counts</h2>`+(LGS.length?`<div class="list">${LGS.map(x=>`<div class="swr" data-sid="${x.id}"><button class="swd" data-lgdelsess="${x.id}" aria-label="Delete">Delete</button><div class="it swi" data-lgview="${x.id}" style="cursor:pointer"><div><div>${nice(x.date)}</div><div class="mute" style="font-weight:400;font-size:14px">${lgCounted(x)} of ${x.items.length} counted</div></div><span class="chk" style="color:var(--mute)">→</span></div></div>`).join("")}</div>`:`<p class="mute">None saved yet.</p>`);
   }else if(view==="lenter"){
     if(!LGD){view="large";return lgRender()}const d=LGD;
     h=`<button class="back" data-go="large">← Full counts</button><div class="eye">${d.editId?"Editing saved count":"Temp count"}${d.store?" · Store "+esc(d.store):""}</div><h1>Full count</h1>
